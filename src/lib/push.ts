@@ -1,6 +1,16 @@
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import { Platform } from "react-native";
+import AsyncStorage from "@react-native-async-storage/async-storage";
+import Constants from "expo-constants";
+import { api } from "./api";
+import { registerDevice, unregisterDevice, type DeviceDeps } from "./device";
+
+const deviceDeps: DeviceDeps = {
+  store: AsyncStorage,
+  register: (token) => api.registerDevice(token, Platform.OS === "ios" ? "ios" : "android", Constants.expoConfig?.version),
+  revoke: (id) => api.revokeDevice(id),
+};
 
 export const ORDER_CHANNEL = "new-orders";
 
@@ -25,4 +35,17 @@ export async function registerForPush(): Promise<string | null> {
   const status = existing.granted ? existing : await Notifications.requestPermissionsAsync();
   if (!status.granted) return null;
   return (await Notifications.getExpoPushTokenAsync()).data;
+}
+
+/** Registers for pushes and tells the API. The API call is skipped (no error) until the server supports it. */
+export async function enableAlerts(): Promise<string | null> {
+  const token = await registerForPush();
+  await registerDevice(deviceDeps, token);
+  return token;
+}
+
+/** Call before signing out so this phone stops getting the vendor's order alerts. */
+export function disableAlerts(): Promise<void> {
+  // Never let a slow network hold up sign-out.
+  return Promise.race([unregisterDevice(deviceDeps), new Promise<void>((resolve) => setTimeout(resolve, 3000))]);
 }

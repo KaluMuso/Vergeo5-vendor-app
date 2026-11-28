@@ -69,7 +69,8 @@
       "generic": "Could not check the pickup. Try again."
     },
     "useCode": "Enter code instead",
-    "useCamera": "Scan QR instead"
+    "useCamera": "Scan QR instead",
+    "notFound": "No product of yours uses this barcode."
   },
   "settings": {
     "title": "Settings",
