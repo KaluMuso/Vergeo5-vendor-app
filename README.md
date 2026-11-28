@@ -1,6 +1,6 @@
 # vergeo5-vendor-app
 
-Native vendor app for Convergeo (Vergeo5), built with Expo (React Native), TypeScript strict. Separate repo from KaluMuso/Convergeo; it talks to the same FastAPI backend.
+Native vendor app for Vergeo5 (a product of Convergeo), built with Expo (React Native), TypeScript strict. Separate repo from KaluMuso/Convergeo; it talks to the same FastAPI backend.
 
 ## v1 scope
 Sign-in (email and password; phone OTP stays off while SMS OTP is fail-closed), new-orders list with a loud Android alert channel, order detail with accept/decline/pack/dispatch, barcode scanner, offline action queue with idempotency keys, settings (alerts, sign out). Bluetooth receipt printing is v2.
