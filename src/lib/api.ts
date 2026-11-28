@@ -40,7 +40,7 @@ export const api = {
   registerDevice: (token: string, platform: "android" | "ios", appVersion?: string) =>
     request<{ id: string; platform: string }>("/vendor/devices", { method: "POST", body: JSON.stringify({ token, platform, app_version: appVersion }) }),
   revokeDevice: (id: string) => request<{ id: string; revoked: boolean }>(`/vendor/devices/${encodeURIComponent(id)}`, { method: "DELETE" }),
-  listingByBarcode: (code: string) => request<BarcodeListing>(`/vendor/listings/by-barcode/${encodeURIComponent(code)}`),
+  listingByBarcode: (code: string) => request<BarcodeListing>(`/vendor/listings/lookup/barcode/${encodeURIComponent(code)}`),
   payouts: () => request<PayoutBalances>("/vendor/payouts"),
   payoutHistory: () => request<PayoutHistory>("/vendor/payouts/history"),
   profile: () => request<VendorProfile>("/vendor/profile"),
