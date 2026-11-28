@@ -40,5 +40,5 @@ export interface AnalyticsSummary { window_days: number; total_views: number; to
 /** POST /vendor/pickup/verify (pickup_verify.py). */
 export interface VerifyPickupResponse { order_id: string; from_status: string; to_status: string; event: string; token_version: number }
 
-/** GET /vendor/listings/by-barcode/{code} (vendor_barcode.py). */
+/** GET /vendor/listings/lookup/barcode/{code} (vendor_barcode.py). */
 export interface BarcodeListing { listing_id: string; title: string; price_ngwee: number; status: string; stock_mode: string; stock_qty: number | null; barcode: string | null }
