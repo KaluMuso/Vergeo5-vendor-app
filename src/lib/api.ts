@@ -1,4 +1,6 @@
 import { config } from "./config";
+import { assertLiveApiAllowed, isDemoActive } from "./demo/demo-mode";
+import { demoRequest } from "./demo/demo-api";
 import type { ActionBody, BarcodeListing, VerifyPickupResponse, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
 import type { QueuedAction } from "./offline-queue";
 
@@ -6,6 +8,9 @@ let tokenProvider: () => Promise<string | null> = async () => null;
 export function setTokenProvider(fn: () => Promise<string | null>) { tokenProvider = fn; }
 
 async function request<T>(path: string, init: RequestInit & { idempotencyKey?: string } = {}): Promise<T> {
+  if (await isDemoActive()) {
+    return demoRequest<T>(path, init);
+  }
   const token = await tokenProvider();
   const res = await fetch(`${config.apiBaseUrl}${path}`, {
     ...init,
@@ -24,6 +29,20 @@ async function request<T>(path: string, init: RequestInit & { idempotencyKey?: s
 }
 
 export class ApiError extends Error { constructor(public status: number, public code?: string) { super(`API ${status}`); } }
+
+/** Bypasses the demo adapter; throws if demo mode is on. */
+export async function liveVendorFetch(path: string, init?: RequestInit): Promise<Response> {
+  await assertLiveApiAllowed();
+  const token = await tokenProvider();
+  return fetch(`${config.apiBaseUrl}${path}`, {
+    ...init,
+    headers: {
+      "Content-Type": "application/json",
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
+      ...(init?.headers ?? {}),
+    },
+  });
+}
 
 export const api = {
   dashboard: () => request<Dashboard>("/vendor/orders/dashboard"),

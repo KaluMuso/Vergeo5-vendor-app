@@ -5,6 +5,11 @@
     "error": "Something went wrong.",
     "offline": "You are offline. Actions will be sent when signal returns."
   },
+  "demo": {
+    "enter": "Explore demo shop",
+    "banner": "Demo mode — sample data only",
+    "exit": "Exit demo"
+  },
   "auth": {
     "title": "Sign in",
     "email": "Email",
