@@ -31,19 +31,46 @@ describe("device registration", () => {
     expect(await registerDevice(deps({ register: async () => { throw new ApiError(500); } }), "tok")).toBe("failed");
     expect(isSupported("devices")).toBe(true);
   });
-  it("revokes and forgets the id on sign-out", async () => {
+  it("revokes on sign-out and leaves nothing pending", async () => {
     const revoke = jest.fn(async () => ({}));
     const d = deps({ revoke });
     await registerDevice(d, "tok");
     await unregisterDevice(d);
     expect(revoke).toHaveBeenCalledWith("dev1");
-    expect(d.data.size).toBe(0);
+    expect(d.data.has("vendor.device-id.v1")).toBe(false);
+    expect(JSON.parse(d.data.get("vendor.device-revokes.v1") ?? "[]")).toEqual([]);
   });
-  it("sign-out never throws when offline and keeps the id for later", async () => {
-    const d = deps({ revoke: async () => { throw new Error("offline"); } });
+  it("offline sign-out never throws and queues the revoke for the next sign-in", async () => {
+    let online = false;
+    const revoke = jest.fn(async () => { if (!online) throw new Error("offline"); return {}; });
+    const d = deps({ revoke });
     await registerDevice(d, "tok");
     await expect(unregisterDevice(d)).resolves.toBeUndefined();
-    expect(d.data.get("vendor.device-id.v1")).toBe("dev1");
+    expect(JSON.parse(d.data.get("vendor.device-revokes.v1")!)).toEqual(["dev1"]);
+    online = true;
+    await registerDevice(d, "tok2");
+    expect(revoke).toHaveBeenLastCalledWith("dev1");
+    expect(JSON.parse(d.data.get("vendor.device-revokes.v1")!)).toEqual([]);
+  });
+  it("drops a pending revoke that the next account is not allowed to make (404/403)", async () => {
+    const d = deps({ revoke: async () => { throw new ApiError(404); } });
+    d.data.set("vendor.device-revokes.v1", JSON.stringify(["gone", "other"]));
+    await registerDevice(d, "tok");
+    expect(JSON.parse(d.data.get("vendor.device-revokes.v1")!)).toEqual([]);
+  });
+  it("keeps pending revokes on a server error", async () => {
+    const d = deps({ revoke: async () => { throw new ApiError(500); } });
+    d.data.set("vendor.device-revokes.v1", JSON.stringify(["x"]));
+    await registerDevice(d, "tok");
+    expect(JSON.parse(d.data.get("vendor.device-revokes.v1")!)).toEqual(["x"]);
+  });
+  it("does not queue the same id twice", async () => {
+    const d = deps({ revoke: async () => { throw new Error("offline"); } });
+    await registerDevice(d, "tok");
+    await unregisterDevice(d);
+    d.data.set("vendor.device-id.v1", "dev1");
+    await unregisterDevice(d);
+    expect(JSON.parse(d.data.get("vendor.device-revokes.v1")!)).toEqual(["dev1"]);
   });
   it("tells a missing route from a normal not-found", () => {
     expect(isMissingRoute(404, undefined)).toBe(true);
