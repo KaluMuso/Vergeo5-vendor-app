@@ -1,5 +1,5 @@
 import { config } from "./config";
-import type { ActionBody, VerifyPickupResponse, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
+import type { ActionBody, BarcodeListing, VerifyPickupResponse, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
 import type { QueuedAction } from "./offline-queue";
 
 let tokenProvider: () => Promise<string | null> = async () => null;
@@ -37,6 +37,10 @@ export const api = {
   /** Online only: never queued (rate-limited, security sensitive, one-shot). Exactly one of qrToken or orderId+pin. */
   verifyPickup: (input: { qrToken: string } | { orderId: string; pin: string }) =>
     request<VerifyPickupResponse>("/vendor/pickup/verify", { method: "POST", body: JSON.stringify("qrToken" in input ? { qr_token: input.qrToken } : { order_id: input.orderId, pin: input.pin }) }),
+  registerDevice: (token: string, platform: "android" | "ios", appVersion?: string) =>
+    request<{ id: string; platform: string }>("/vendor/devices", { method: "POST", body: JSON.stringify({ token, platform, app_version: appVersion }) }),
+  revokeDevice: (id: string) => request<{ id: string; revoked: boolean }>(`/vendor/devices/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  listingByBarcode: (code: string) => request<BarcodeListing>(`/vendor/listings/by-barcode/${encodeURIComponent(code)}`),
   payouts: () => request<PayoutBalances>("/vendor/payouts"),
   payoutHistory: () => request<PayoutHistory>("/vendor/payouts/history"),
   profile: () => request<VendorProfile>("/vendor/profile"),

@@ -1,12 +1,16 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
 import { useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
-import { styles } from "@/components/styles";
+import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
-import { api } from "@/lib/api";
+import { Link } from "expo-router";
+import { api, ApiError } from "@/lib/api";
+import { isMissingRoute, isSupported, markUnsupported } from "@/lib/features";
+import { formatK } from "@/lib/money";
+import type { BarcodeListing } from "@/lib/types";
 import { classifyVerifyError, looksLikeBarcode, verifyErrorKey } from "@/lib/pickup";
 
-type Result = { kind: "ok" } | { kind: "error"; key: string } | { kind: "barcode"; code: string } | null;
+type Result = { kind: "ok" } | { kind: "error"; key: string } | { kind: "barcode"; code: string; listing?: BarcodeListing; notFound?: boolean } | null;
 
 /** Scans a customer's pickup QR (or takes the 6-digit code) and confirms the handover. Needs signal: never queued offline. */
 export default function Scan() {
@@ -26,14 +30,35 @@ export default function Scan() {
     catch (e) { setResult({ kind: "error", key: verifyErrorKey(classifyVerifyError(e, "qrToken" in input ? "qr" : "pin")) }); }
     setBusy(false);
   }
+  /** Retail barcode: find the vendor's own product. Falls back to just showing the code if the API cannot look it up yet. */
+  async function lookup(code: string) {
+    if (lock.current) return;
+    lock.current = true;
+    if (!isSupported("barcode")) { setResult({ kind: "barcode", code }); return; }
+    setBusy(true);
+    try { setResult({ kind: "barcode", code, listing: await api.listingByBarcode(code) }); }
+    catch (e) {
+      if (e instanceof ApiError && isMissingRoute(e.status, e.code)) markUnsupported("barcode");
+      setResult({ kind: "barcode", code, notFound: e instanceof ApiError && e.status === 404 && e.code !== undefined });
+    }
+    setBusy(false);
+  }
   function reset() { lock.current = false; setResult(null); setPin(""); }
 
   if (result) {
     return (
       <View style={styles.screen}>
         <Text style={result.kind === "error" ? styles.error : styles.cardTitle}>
-          {result.kind === "ok" ? t("scan.verified") : result.kind === "barcode" ? t("scan.barcode", { code: result.code }) : t(result.key)}
+          {result.kind === "ok" ? t("scan.verified") : result.kind === "barcode" ? (result.listing ? result.listing.title : t("scan.barcode", { code: result.code })) : t(result.key)}
         </Text>
+        {result.kind === "barcode" && result.listing ? (
+          <>
+            <Text style={styles.price}>{formatK(result.listing.price_ngwee)}</Text>
+            <Text style={styles.muted}>{result.listing.stock_qty === null ? t("listings.unlimited") : t("listings.stock", { count: result.listing.stock_qty })}</Text>
+            <Link href={`/listing/${result.listing.listing_id}/stock`} style={ui.link}><Text style={styles.cardTitle}>{t("stock.title")}</Text></Link>
+          </>
+        ) : null}
+        {result.kind === "barcode" && result.notFound ? <Text style={styles.muted}>{t("scan.notFound")}</Text> : null}
         <Pressable style={styles.button} onPress={reset} accessibilityRole="button"><Text style={styles.buttonText}>{t("scan.again")}</Text></Pressable>
       </View>
     );
@@ -66,7 +91,7 @@ export default function Scan() {
       <CameraView
         style={{ flex: 1 }}
         barcodeScannerSettings={{ barcodeTypes: ["qr", "ean13", "ean8", "code128", "upc_a"] }}
-        onBarcodeScanned={({ data }) => { if (looksLikeBarcode(data)) { if (!lock.current) { lock.current = true; setResult({ kind: "barcode", code: data }); } } else void verify({ qrToken: data }); }}
+        onBarcodeScanned={({ data }) => { if (looksLikeBarcode(data)) void lookup(data); else void verify({ qrToken: data }); }}
       />
       <Pressable onPress={() => setManual(true)} accessibilityRole="button"><Text style={styles.cardTitle}>{t("scan.useCode")}</Text></Pressable>
     </View>
