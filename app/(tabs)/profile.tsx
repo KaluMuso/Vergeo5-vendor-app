@@ -1,13 +1,61 @@
-import { Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
-import { styles } from "@/components/styles";
+import { api } from "@/lib/api";
+import type { VendorProfile } from "@/lib/types";
 
-/** STUB: replace this screen (see SCREENS.md). Keep the default export and the route filename. */
-export default function Screen() {
+function FieldCard({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.screen}>
-      <Text style={styles.h1}>{t("profile.title")}</Text>
-      <Text style={styles.muted}>{t("more.comingSoon")}</Text>
+    <View style={styles.card}>
+      <Text style={styles.muted}>{label}</Text>
+      <Text style={styles.cardTitle}>{value}</Text>
     </View>
+  );
+}
+
+export default function Profile() {
+  const [profile, setProfile] = useState<VendorProfile | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      setProfile(await api.profile());
+      setOffline(false);
+    } catch {
+      setOffline(true);
+    }
+    setRefreshing(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
+    >
+      <Text style={styles.h1}>{t("profile.title")}</Text>
+      {offline ? <Text style={styles.banner}>{t("common.offline")}</Text> : null}
+      {profile ? (
+        <>
+          <View style={ui.tile}>
+            <Text style={styles.muted}>{t("profile.completeness", { score: profile.completeness_score })}</Text>
+            <Text style={ui.tileValue}>{profile.display_name}</Text>
+          </View>
+          {profile.description ? <FieldCard label={t("profile.description")} value={profile.description} /> : null}
+          {profile.landmark ? <FieldCard label={t("profile.landmark")} value={profile.landmark} /> : null}
+          {profile.whatsapp_msisdn ? <FieldCard label={t("profile.whatsapp")} value={profile.whatsapp_msisdn} /> : null}
+          <Text style={styles.muted}>{profile.slug}</Text>
+        </>
+      ) : offline ? null : (
+        <Text style={styles.muted}>{t("common.loading")}</Text>
+      )}
+    </ScrollView>
   );
 }
