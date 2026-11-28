@@ -23,5 +23,5 @@ Set in `app.json` under `expo.extra`: `apiBaseUrl`, `supabaseUrl`, `supabaseAnon
 1. API: `device_tokens` table and push sender, plus `POST /vendor/devices` (waits until Convergeo open PRs are under 20). Until then `registerForPush()` returns a token that is not stored.
 2. Publish `@vergeo/types` and `@vergeo/i18n` from the main repo and replace `src/lib/types.ts` and `src/i18n`.
 3. Scanner: hook scanned codes to listing lookup and pickup-code verification (web logic in `apps/vendor/app/[locale]/scan/_lib`).
-4. `eas.json` and app icons.
+4. App icons (needs a design) and `google-services.json` wired via `android.googleServicesFile` once King's Firebase step is done. `eas.json` is in place: `development` (dev client APK), `preview` (internal APK), `production` (AAB for Play).
 5. Order polling or Realtime refresh while the app is open.
