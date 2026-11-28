@@ -36,3 +36,6 @@ export interface VendorProfile {
 }
 /** GET /vendor/analytics/summary (vendor_analytics.py). */
 export interface AnalyticsSummary { window_days: number; total_views: number; total_orders: number; gmv_ngwee: number; impressions: number; pdp_views: number }
+
+/** POST /vendor/pickup/verify (pickup_verify.py). */
+export interface VerifyPickupResponse { order_id: string; from_status: string; to_status: string; event: string; token_version: number }

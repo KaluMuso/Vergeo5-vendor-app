@@ -20,7 +20,7 @@ Rules for everyone: money only through `formatK()` (integer ngwee, no `parseFloa
 | Order detail + actions | `app/order/[id].tsx` | `GET /vendor/orders/{id}`, `POST .../{action}` | Claude | in progress |
 | Pending actions (offline queue) | `app/(tabs)/pending.tsx` | none (local queue) | Claude | in progress |
 | More (menu) | `app/(tabs)/more.tsx` | none | Claude | in progress |
-| Scanner | `app/(tabs)/scan.tsx` | later: listing lookup | done (v1) | done |
+| Scanner + pickup check | `app/(tabs)/scan.tsx` | `POST /vendor/pickup/verify` (online only) | Claude | done |
 | Settings | `app/(tabs)/settings.tsx` | none | done (v1) | done |
 | Products list + pause/resume | `app/(tabs)/listings.tsx` | `GET /vendor/listings`, `POST /vendor/listings/{id}/pause\|unpause` (queue op `listing`) | free | stub |
 | Stock adjust | `app/listing/[id]/stock.tsx` (create) | `GET/PATCH /vendor/listings/{id}/stock` (queue op `stock`; `operation_id` = queue id) | free | not started |

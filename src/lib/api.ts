@@ -1,5 +1,5 @@
 import { config } from "./config";
-import type { ActionBody, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
+import type { ActionBody, VerifyPickupResponse, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
 import type { QueuedAction } from "./offline-queue";
 
 let tokenProvider: () => Promise<string | null> = async () => null;
@@ -15,11 +15,15 @@ async function request<T>(path: string, init: RequestInit & { idempotencyKey?: s
       ...(init.idempotencyKey ? { "Idempotency-Key": init.idempotencyKey } : {}),
     },
   });
-  if (!res.ok) throw new ApiError(res.status);
+  if (!res.ok) {
+    let code: string | undefined;
+    try { code = ((await res.json()) as { error?: { code?: string } }).error?.code; } catch { /* body is not JSON */ }
+    throw new ApiError(res.status, code);
+  }
   return (await res.json()) as T;
 }
 
-export class ApiError extends Error { constructor(public status: number) { super(`API ${status}`); } }
+export class ApiError extends Error { constructor(public status: number, public code?: string) { super(`API ${status}`); } }
 
 export const api = {
   dashboard: () => request<Dashboard>("/vendor/orders/dashboard"),
@@ -30,6 +34,9 @@ export const api = {
   stock: (id: string) => request<StockContext>(`/vendor/listings/${encodeURIComponent(id)}/stock`),
   adjustStock: (id: string, body: { operation_id: string; delta: number; reason: string; sale_unit: string; unit_step_milli: number }) =>
     request<unknown>(`/vendor/listings/${encodeURIComponent(id)}/stock`, { method: "PATCH", body: JSON.stringify(body) }),
+  /** Online only: never queued (rate-limited, security sensitive, one-shot). Exactly one of qrToken or orderId+pin. */
+  verifyPickup: (input: { qrToken: string } | { orderId: string; pin: string }) =>
+    request<VerifyPickupResponse>("/vendor/pickup/verify", { method: "POST", body: JSON.stringify("qrToken" in input ? { qr_token: input.qrToken } : { order_id: input.orderId, pin: input.pin }) }),
   payouts: () => request<PayoutBalances>("/vendor/payouts"),
   payoutHistory: () => request<PayoutHistory>("/vendor/payouts/history"),
   profile: () => request<VendorProfile>("/vendor/profile"),

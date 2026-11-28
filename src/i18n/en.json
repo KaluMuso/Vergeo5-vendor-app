@@ -51,8 +51,25 @@
     "title": "Scan barcode",
     "permission": "Camera permission is needed to scan.",
     "grant": "Allow camera",
-    "result": "Scanned: {code}",
-    "again": "Scan again"
+    "again": "Scan again",
+    "pickupTitle": "Order pickup",
+    "verifying": "Checking…",
+    "verified": "Pickup confirmed. Hand over the order.",
+    "orderId": "Order number",
+    "pin": "6-digit code",
+    "verifyPin": "Check code",
+    "barcode": "Barcode: {code}",
+    "errors": {
+      "offline": "No signal. Pickup checks need a connection.",
+      "wrong_qr": "This is not an order pickup code.",
+      "invalid_pin": "Wrong code. Check with the customer.",
+      "already_claimed": "This order was already collected.",
+      "stale_token": "This code is out of date. Ask the customer to open it again.",
+      "forbidden": "This order belongs to another shop.",
+      "generic": "Could not check the pickup. Try again."
+    },
+    "useCode": "Enter code instead",
+    "useCamera": "Scan QR instead"
   },
   "settings": {
     "title": "Settings",
