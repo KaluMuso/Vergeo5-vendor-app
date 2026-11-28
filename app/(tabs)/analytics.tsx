@@ -1,13 +1,64 @@
-import { Text, View } from "react-native";
+import { useCallback, useEffect, useState } from "react";
+import { RefreshControl, ScrollView, Text, View } from "react-native";
+import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
-import { styles } from "@/components/styles";
+import { api } from "@/lib/api";
+import { formatK } from "@/lib/money";
+import type { AnalyticsSummary } from "@/lib/types";
 
-/** STUB: replace this screen (see SCREENS.md). Keep the default export and the route filename. */
-export default function Screen() {
+function Stat({ label, value }: { label: string; value: string }) {
   return (
-    <View style={styles.screen}>
-      <Text style={styles.h1}>{t("analytics.title")}</Text>
-      <Text style={styles.muted}>{t("more.comingSoon")}</Text>
+    <View style={ui.tile}>
+      <Text style={styles.muted}>{label}</Text>
+      <Text style={ui.tileValue}>{value}</Text>
     </View>
+  );
+}
+
+export default function Analytics() {
+  const [data, setData] = useState<AnalyticsSummary | null>(null);
+  const [offline, setOffline] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const load = useCallback(async () => {
+    setRefreshing(true);
+    try {
+      setData(await api.analyticsSummary());
+      setOffline(false);
+    } catch {
+      setOffline(true);
+    }
+    setRefreshing(false);
+  }, []);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  const windowLabel =
+    data?.window_days === 7 ? t("analytics.window7") : data?.window_days === 30 ? t("analytics.window30") : null;
+
+  return (
+    <ScrollView
+      style={styles.screen}
+      contentContainerStyle={{ gap: 12, paddingBottom: 24 }}
+      refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
+    >
+      <Text style={styles.h1}>{t("analytics.title")}</Text>
+      {windowLabel ? <Text style={styles.muted}>{windowLabel}</Text> : null}
+      {offline ? <Text style={styles.banner}>{t("common.offline")}</Text> : null}
+      {data ? (
+        <>
+          <Stat label={t("analytics.views")} value={String(data.total_views)} />
+          <Stat label={t("analytics.orders")} value={String(data.total_orders)} />
+          <Stat label={t("analytics.gmv")} value={formatK(data.gmv_ngwee)} />
+          <Text style={styles.muted}>
+            {t("analytics.detailLine", { impressions: data.impressions, views: data.pdp_views })}
+          </Text>
+        </>
+      ) : offline ? null : (
+        <Text style={styles.muted}>{t("common.loading")}</Text>
+      )}
+    </ScrollView>
   );
 }
