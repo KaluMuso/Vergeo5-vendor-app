@@ -23,6 +23,7 @@ export default function Listings() {
   const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
   const [busyId, setBusyId] = useState<string | null>(null);
+  const [failedId, setFailedId] = useState<string | null>(null);
 
   const load = useCallback(async () => {
     setRefreshing(true);
@@ -43,6 +44,7 @@ export default function Listings() {
     const paused = isPaused(listing);
     const action = paused ? "unpause" : "pause";
     setBusyId(listing.id);
+    setFailedId(null);
     try {
       const { listing: updated } = await api.setListingPaused(listing.id, !paused);
       setItems((prev) => prev.map((l) => (l.id === listing.id ? updated : l)));
@@ -52,7 +54,7 @@ export default function Listings() {
         setItems((prev) =>
           prev.map((l) => (l.id === listing.id ? { ...l, status: paused ? "active" : "paused" } : l)),
         );
-      }
+      } else setFailedId(listing.id);
     }
     setBusyId(null);
   }
@@ -75,6 +77,7 @@ export default function Listings() {
             </View>
             <Text style={styles.price}>{formatK(item.price_ngwee)}</Text>
             <Text style={styles.muted}>{stockLabel(item)}</Text>
+            {failedId === item.id ? <Text style={styles.error}>{t("listings.failed")}</Text> : null}
             <View style={ui.row}>
               <Link href={`/listing/${item.id}/stock`} asChild>
                 <Pressable style={[styles.button, { flex: 1, marginRight: 8 }]} accessibilityRole="button">

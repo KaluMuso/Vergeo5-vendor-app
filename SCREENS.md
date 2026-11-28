@@ -22,11 +22,11 @@ Rules for everyone: money only through `formatK()` (integer ngwee, no `parseFloa
 | More (menu) | `app/(tabs)/more.tsx` | none | Claude | in progress |
 | Scanner + pickup check | `app/(tabs)/scan.tsx` | `POST /vendor/pickup/verify` (online only) | Claude | done |
 | Settings | `app/(tabs)/settings.tsx` | none | done (v1) | done |
-| Products list + pause/resume | `app/(tabs)/listings.tsx` | `GET /vendor/listings`, `POST /vendor/listings/{id}/pause\|unpause` (queue op `listing`) | free | stub |
-| Stock adjust | `app/listing/[id]/stock.tsx` (create) | `GET/PATCH /vendor/listings/{id}/stock` (queue op `stock`; `operation_id` = queue id) | free | not started |
-| Money / payouts | `app/(tabs)/payouts.tsx` | `GET /vendor/payouts`, `GET /vendor/payouts/history` | free | stub |
-| Shop profile | `app/(tabs)/profile.tsx` | `GET /vendor/profile` (edit later) | free | stub |
-| Performance | `app/(tabs)/analytics.tsx` | `GET /vendor/analytics/summary` | free | stub |
+| Products list + pause/resume | `app/(tabs)/listings.tsx` | `GET /vendor/listings`, `POST /vendor/listings/{id}/pause\|unpause` (queue op `listing`) | Cursor | done |
+| Stock adjust | `app/listing/[id]/stock.tsx` (create) | `GET/PATCH /vendor/listings/{id}/stock` (queue op `stock`; `operation_id` = queue id) | Cursor | done |
+| Money / payouts | `app/(tabs)/payouts.tsx` | `GET /vendor/payouts`, `GET /vendor/payouts/history` | Cursor | done |
+| Shop profile | `app/(tabs)/profile.tsx` | `GET /vendor/profile` (edit later) | Cursor | done |
+| Performance | `app/(tabs)/analytics.tsx` | `GET /vendor/analytics/summary` | Cursor | done |
 
 ## Order of dependencies
 Stock adjust links from a product row, so build Products first or agree the route (`/listing/<id>/stock`) and ship both.
