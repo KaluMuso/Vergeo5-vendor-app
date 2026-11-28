@@ -9,6 +9,7 @@
     "history": "Payout history",
     "empty": "No payouts yet.",
     "method": "Payout number",
-    "status": "Status"
+    "status": "Status",
+    "railMobileMoney": "Mobile Money"
   }
 }
