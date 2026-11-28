@@ -22,7 +22,7 @@ export default function RootLayout() {
     if (signedIn === null) return;
     const inAuth = segments[0] === "(auth)";
     if (!signedIn && !inAuth) router.replace("/(auth)/sign-in");
-    if (signedIn && inAuth) router.replace("/(tabs)/orders");
+    if (signedIn && inAuth) router.replace("/(tabs)");
   }, [signedIn, segments, router]);
 
   useEffect(() => {

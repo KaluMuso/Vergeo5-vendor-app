@@ -1,0 +1,14 @@
+{
+  "payouts": {
+    "title": "Money",
+    "held": "Held by Vergeo5",
+    "available": "Ready to pay out",
+    "paidOut": "Paid out",
+    "paused": "Payouts are paused right now.",
+    "blocked": "Payouts are blocked. Contact support.",
+    "history": "Payout history",
+    "empty": "No payouts yet.",
+    "method": "Payout number",
+    "status": "Status"
+  }
+}

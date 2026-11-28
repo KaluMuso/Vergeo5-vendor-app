@@ -1,5 +1,5 @@
 import { config } from "./config";
-import type { ActionBody, OrderDetail, OrderQueueItem, VendorActionName } from "./types";
+import type { ActionBody, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
 import type { QueuedAction } from "./offline-queue";
 
 let tokenProvider: () => Promise<string | null> = async () => null;
@@ -22,16 +22,32 @@ async function request<T>(path: string, init: RequestInit & { idempotencyKey?: s
 export class ApiError extends Error { constructor(public status: number) { super(`API ${status}`); } }
 
 export const api = {
-  queue: () => request<OrderQueueItem[]>("/vendor/orders/queue"),
+  dashboard: () => request<Dashboard>("/vendor/orders/dashboard"),
+  queue: (status: QueueStatusFilter = "needs_action") => request<OrderQueueItem[]>(`/vendor/orders/queue?status=${status}`),
+  listings: () => request<ListingSummary[]>("/vendor/listings"),
+  listing: (id: string) => request<ListingSummary>(`/vendor/listings/${encodeURIComponent(id)}`),
+  setListingPaused: (id: string, paused: boolean) => request<{ listing: ListingSummary }>(`/vendor/listings/${encodeURIComponent(id)}/${paused ? "pause" : "unpause"}`, { method: "POST", body: "{}" }),
+  stock: (id: string) => request<StockContext>(`/vendor/listings/${encodeURIComponent(id)}/stock`),
+  adjustStock: (id: string, body: { operation_id: string; delta: number; reason: string; sale_unit: string; unit_step_milli: number }) =>
+    request<unknown>(`/vendor/listings/${encodeURIComponent(id)}/stock`, { method: "PATCH", body: JSON.stringify(body) }),
+  payouts: () => request<PayoutBalances>("/vendor/payouts"),
+  payoutHistory: () => request<PayoutHistory>("/vendor/payouts/history"),
+  profile: () => request<VendorProfile>("/vendor/profile"),
+  analyticsSummary: () => request<AnalyticsSummary>("/vendor/analytics/summary"),
   order: (id: string) => request<OrderDetail>(`/vendor/orders/${encodeURIComponent(id)}`),
   act: (id: string, action: VendorActionName, body: ActionBody = {}, idempotencyKey?: string) =>
     request<unknown>(`/vendor/orders/${encodeURIComponent(id)}/${action}`, { method: "POST", body: JSON.stringify(body), idempotencyKey }),
 };
 
-/** Maps a queued action to an API call. 4xx (not 408/429) is dropped as unrecoverable; network or 5xx retries. */
+/** Maps a queued action to its API call. 4xx (not 408/429) is dropped as unrecoverable; network or 5xx retries. */
 export async function sendQueued(a: QueuedAction): Promise<"ok" | "retry" | "drop"> {
-  try { await api.act(a.orderId, a.action, a.body, a.id); return "ok"; }
-  catch (e) {
+  try {
+    const op = a.op;
+    if (op.type === "order") await api.act(op.orderId, op.action, op.body, a.id);
+    else if (op.type === "listing") await api.setListingPaused(op.listingId, op.action === "pause");
+    else await api.adjustStock(op.listingId, { operation_id: a.id, delta: op.delta, reason: op.reason, sale_unit: op.saleUnit, unit_step_milli: op.unitStepMilli });
+    return "ok";
+  } catch (e) {
     if (e instanceof ApiError) return e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429 ? "drop" : "retry";
     return "retry";
   }

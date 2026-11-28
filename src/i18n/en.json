@@ -1,11 +1,80 @@
 {
-  "common": { "loading": "Loading…", "retry": "Try again", "error": "Something went wrong.", "offline": "You are offline. Actions will be sent when signal returns." },
-  "auth": { "title": "Sign in", "email": "Email", "password": "Password", "submit": "Sign in", "failed": "Sign-in failed. Check your details." },
-  "tabs": { "orders": "Orders", "scan": "Scan", "settings": "Settings" },
-  "orders": { "title": "New orders", "empty": "No orders need action.", "items": "{count, plural, one {# item} other {# items}}", "waiting": "{count} waiting to send" },
-  "order": { "title": "Order", "total": "Total", "cod": "Cash on delivery", "paid": "Paid and held by Vergeo5", "reject": "Decline", "rejectReason": "Reason for declining", "trackingNote": "Delivery note" },
-  "action": { "confirm": "Accept", "reject": "Decline", "pack": "Mark packed", "ship": "Dispatch", "ready-for-collection": "Ready for collection", "ready-for-pickup": "Ready for courier pickup" },
-  "scan": { "title": "Scan barcode", "permission": "Camera permission is needed to scan.", "grant": "Allow camera", "result": "Scanned: {code}", "again": "Scan again" },
-  "settings": { "title": "Settings", "alerts": "Order alerts", "alertsOn": "Alerts are on", "alertsOff": "Turn on alerts", "battery": "On some phones, turn off battery saving for this app so alerts ring when the phone sleeps.", "signOut": "Sign out", "language": "Language" },
-  "push": { "newOrderTitle": "New order", "newOrderBody": "Open the app to accept it." }
+  "common": {
+    "loading": "Loading…",
+    "retry": "Try again",
+    "error": "Something went wrong.",
+    "offline": "You are offline. Actions will be sent when signal returns."
+  },
+  "auth": {
+    "title": "Sign in",
+    "email": "Email",
+    "password": "Password",
+    "submit": "Sign in",
+    "failed": "Sign-in failed. Check your details."
+  },
+  "tabs": {
+    "home": "Today",
+    "orders": "Orders",
+    "listings": "Products",
+    "payouts": "Money",
+    "more": "More",
+    "scan": "Scan",
+    "settings": "Settings"
+  },
+  "orders": {
+    "title": "New orders",
+    "empty": "No orders need action.",
+    "items": "{count, plural, one {# item} other {# items}}",
+    "waiting": "{count} waiting to send",
+    "filterNeedsAction": "Needs action",
+    "filterAll": "All"
+  },
+  "order": {
+    "title": "Order",
+    "total": "Total",
+    "cod": "Cash on delivery",
+    "paid": "Paid and held by Vergeo5",
+    "reject": "Decline",
+    "rejectReason": "Reason for declining",
+    "trackingNote": "Delivery note",
+    "declineReason": "Reason for declining"
+  },
+  "action": {
+    "confirm": "Accept",
+    "reject": "Decline",
+    "pack": "Mark packed",
+    "ship": "Dispatch",
+    "ready-for-collection": "Ready for collection",
+    "ready-for-pickup": "Ready for courier pickup"
+  },
+  "scan": {
+    "title": "Scan barcode",
+    "permission": "Camera permission is needed to scan.",
+    "grant": "Allow camera",
+    "result": "Scanned: {code}",
+    "again": "Scan again"
+  },
+  "settings": {
+    "title": "Settings",
+    "alerts": "Order alerts",
+    "alertsOn": "Alerts are on",
+    "alertsOff": "Turn on alerts",
+    "battery": "On some phones, turn off battery saving for this app so alerts ring when the phone sleeps.",
+    "signOut": "Sign out",
+    "language": "Language"
+  },
+  "push": {
+    "newOrderTitle": "New order",
+    "newOrderBody": "Open the app to accept it."
+  },
+  "status": {
+    "placed": "New",
+    "confirmed": "Accepted",
+    "processing": "Packing",
+    "ready": "Ready",
+    "shipped": "Dispatched",
+    "delivered": "Delivered",
+    "completed": "Completed",
+    "cancelled": "Cancelled"
+  }
 }

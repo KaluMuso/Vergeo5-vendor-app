@@ -1,0 +1,14 @@
+{
+  "listings": {
+    "title": "Products",
+    "empty": "You have no products yet.",
+    "pause": "Pause",
+    "unpause": "Resume",
+    "paused": "Paused",
+    "live": "Live",
+    "stock": "{count} in stock",
+    "unlimited": "Stock not counted",
+    "price": "Price",
+    "pending": "Waiting to send"
+  }
+}

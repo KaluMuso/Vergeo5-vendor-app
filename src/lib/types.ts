@@ -11,3 +11,28 @@ export interface OrderDetail {
   created_at: string; items: OrderItemSummary[]; available_actions: VendorActionName[];
 }
 export interface ActionBody { reason?: string; tracking_note?: string }
+
+export type QueueStatusFilter = "all" | "needs_action" | "placed" | "confirmed" | "processing" | "ready" | "shipped" | "delivered" | "completed" | "cancelled";
+/** GET /vendor/orders/dashboard (vendor_order_queue.py). */
+export interface Dashboard { takings_ngwee: number; takings_date: string; needs_action: OrderQueueItem[]; queue_counts: Record<string, number>; archetype?: string | null; business_archetype?: string | null }
+/** GET /vendor/listings (vendor_listings_manage.py ListingSummary, fields the app uses). */
+export interface ListingSummary {
+  id: string; title: string; price_ngwee: number; status: string; stock_mode: string; stock_qty: number | null;
+  sale_unit: string; unit_step_milli: number; images: { url?: string }[];
+}
+/** GET /vendor/listings/{id}/stock returns a loose context object. */
+export interface StockContext { [k: string]: unknown }
+/** GET /vendor/payouts and /vendor/payouts/history (vendor_payouts.py). */
+export interface PayoutBalances {
+  escrow_held_ngwee: number; released_available_ngwee: number; paid_out_ngwee: number; payouts_blocked: boolean; payouts_paused: boolean;
+  payout_hold_until: string | null; payout_msisdn: string | null; payout_rail: string | null;
+}
+export interface PayoutHistoryItem { id: string; amount_ngwee: number; rail: string; status: string; lenco_reference: string; created_at: string }
+export interface PayoutHistory { items: PayoutHistoryItem[] }
+/** GET /vendor/profile (vendor_profile.py, fields the app uses). */
+export interface VendorProfile {
+  vendor_id: string; slug: string; display_name: string; description: string | null; whatsapp_msisdn: string | null; landmark: string | null;
+  status: string; kyc_tier: number | null; completeness_score: number;
+}
+/** GET /vendor/analytics/summary (vendor_analytics.py). */
+export interface AnalyticsSummary { window_days: number; total_views: number; total_orders: number; gmv_ngwee: number; impressions: number; pdp_views: number }

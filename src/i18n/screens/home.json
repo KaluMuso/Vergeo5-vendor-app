@@ -1,0 +1,10 @@
+{
+  "home": {
+    "title": "Today",
+    "takings": "Today's takings",
+    "needsAction": "Needs your action",
+    "allClear": "All caught up.",
+    "viewAll": "View all orders",
+    "count": "{count} {status}"
+  }
+}

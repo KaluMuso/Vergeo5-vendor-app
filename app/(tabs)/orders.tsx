@@ -1,39 +1,38 @@
-import NetInfo from "@react-native-community/netinfo";
-import { Link } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
-import { FlatList, RefreshControl, Text, View } from "react-native";
+import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
+import { OrderCard } from "@/components/OrderCard";
+import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
-import { api, sendQueued } from "@/lib/api";
-import { formatK } from "@/lib/money";
-import { offlineQueue } from "@/lib/queue-instance";
-import type { OrderQueueItem } from "@/lib/types";
-import { styles } from "@/components/styles";
+import { api } from "@/lib/api";
+import type { OrderQueueItem, QueueStatusFilter } from "@/lib/types";
+import { useQueueSync } from "@/lib/use-queue-sync";
+
+const FILTERS: QueueStatusFilter[] = ["needs_action", "placed", "confirmed", "processing", "ready", "shipped", "delivered", "completed", "cancelled", "all"];
 
 export default function Orders() {
+  const [filter, setFilter] = useState<QueueStatusFilter>("needs_action");
   const [items, setItems] = useState<OrderQueueItem[]>([]);
-  const [pending, setPending] = useState(0);
   const [offline, setOffline] = useState(false);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
-    try { setItems(await api.queue()); setOffline(false); } catch { setOffline(true); }
-    setPending((await offlineQueue.list()).length);
+    try { setItems(await api.queue(filter)); setOffline(false); } catch { setOffline(true); }
     setRefreshing(false);
-  }, []);
-
-  useEffect(() => {
-    void load();
-    // Flush the offline queue whenever signal returns, then reload.
-    const unsub = NetInfo.addEventListener((s) => {
-      if (s.isConnected) void offlineQueue.flush(sendQueued).then(load);
-    });
-    return unsub;
-  }, [load]);
+  }, [filter]);
+  const { pending } = useQueueSync(load);
+  useEffect(() => { void load(); }, [load]);
 
   return (
     <View style={styles.screen}>
       <Text style={styles.h1}>{t("orders.title")}</Text>
+      <View style={ui.chips}>
+        {FILTERS.map((f) => (
+          <Pressable key={f} onPress={() => setFilter(f)} style={[ui.chip, f === filter && ui.chipOn]} accessibilityRole="button" accessibilityState={{ selected: f === filter }}>
+            <Text style={[ui.chipText, f === filter && ui.chipTextOn]}>{t(f === "needs_action" ? "orders.filterNeedsAction" : f === "all" ? "orders.filterAll" : `status.${f}`)}</Text>
+          </Pressable>
+        ))}
+      </View>
       {offline ? <Text style={styles.banner}>{t("common.offline")}</Text> : null}
       {pending > 0 ? <Text style={styles.banner}>{t("orders.waiting", { count: pending })}</Text> : null}
       <FlatList
@@ -41,15 +40,7 @@ export default function Orders() {
         keyExtractor={(o) => o.id}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
         ListEmptyComponent={<Text style={styles.muted}>{t("orders.empty")}</Text>}
-        renderItem={({ item }) => (
-          <Link href={`/order/${item.id}`} style={styles.card}>
-            <View>
-              <Text style={styles.cardTitle}>{item.preview_title}</Text>
-              <Text style={styles.muted}>{t("orders.items", { count: item.item_count })}</Text>
-              <Text style={styles.price}>{formatK(item.total_ngwee)}</Text>
-            </View>
-          </Link>
-        )}
+        renderItem={({ item }) => <OrderCard item={item} />}
       />
     </View>
   );

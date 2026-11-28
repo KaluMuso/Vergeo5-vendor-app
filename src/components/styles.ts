@@ -14,3 +14,16 @@ export const styles = StyleSheet.create({
   error: { color: "#b91c1c" },
   banner: { backgroundColor: "#fef3c7", padding: 8, borderRadius: 6 },
 });
+
+/** Extra shared styles for list screens (chips, rows, stat tiles). */
+export const ui = StyleSheet.create({
+  chips: { flexDirection: "row", flexWrap: "wrap", gap: 8 },
+  chip: { paddingVertical: 8, paddingHorizontal: 12, borderRadius: 16, borderWidth: 1, borderColor: "#ccc" },
+  chipOn: { backgroundColor: "#1d4ed8", borderColor: "#1d4ed8" },
+  chipText: { fontSize: 14, color: "#222" },
+  chipTextOn: { color: "#fff", fontWeight: "600" },
+  tile: { padding: 16, borderRadius: 12, backgroundColor: "#eff6ff" },
+  tileValue: { fontSize: 28, fontWeight: "800" },
+  row: { flexDirection: "row", justifyContent: "space-between", alignItems: "center" },
+  link: { padding: 16, borderWidth: 1, borderColor: "#e5e5e5", borderRadius: 10, marginBottom: 8 },
+});

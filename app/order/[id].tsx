@@ -13,6 +13,7 @@ export default function OrderScreen() {
   const router = useRouter();
   const [order, setOrder] = useState<OrderDetail | null>(null);
   const [note, setNote] = useState("");
+  const [reason, setReason] = useState("");
   const [failed, setFailed] = useState(false);
 
   useEffect(() => {
@@ -21,7 +22,7 @@ export default function OrderScreen() {
 
   async function run(action: VendorActionName) {
     if (!order) return;
-    const body = action === "reject" ? { reason: note } : action === "ship" ? { tracking_note: note } : {};
+    const body = action === "reject" ? { reason } : action === "ship" ? { tracking_note: note } : {};
     try {
       await api.act(order.id, action, body);
       router.back();
@@ -35,7 +36,8 @@ export default function OrderScreen() {
   if (failed && !order) return <Text style={styles.error}>{t("common.error")}</Text>;
   if (!order) return <Text style={styles.muted}>{t("common.loading")}</Text>;
   const total = order.items.reduce((sum, i) => sum + i.qty * i.unit_price_ngwee, 0) + order.delivery_fee_ngwee;
-  const needsNote = order.available_actions.includes("reject") || order.available_actions.includes("ship");
+  const canReject = order.available_actions.includes("reject");
+  const canShip = order.available_actions.includes("ship");
 
   return (
     <View style={styles.screen}>
@@ -43,7 +45,8 @@ export default function OrderScreen() {
       {order.items.map((i) => (<Text key={i.id} style={styles.cardTitle}>{`${i.qty} × ${i.title}`}</Text>))}
       <Text style={styles.price}>{`${t("order.total")}: ${formatK(total)}`}</Text>
       <Text style={styles.muted}>{order.cod ? t("order.cod") : order.paid ? t("order.paid") : order.status}</Text>
-      {needsNote ? <TextInput style={styles.input} placeholder={t("order.trackingNote")} value={note} onChangeText={setNote} /> : null}
+      {canShip ? <TextInput style={styles.input} placeholder={t("order.trackingNote")} value={note} onChangeText={setNote} /> : null}
+      {canReject ? <TextInput style={styles.input} placeholder={t("order.declineReason")} value={reason} onChangeText={setReason} /> : null}
       {failed ? <Text style={styles.error}>{t("common.error")}</Text> : null}
       {order.available_actions.map((a) => (
         <Pressable key={a} style={[styles.button, a === "reject" && styles.danger]} onPress={() => run(a)} accessibilityRole="button">
