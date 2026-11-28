@@ -42,3 +42,18 @@ export interface VerifyPickupResponse { order_id: string; from_status: string; t
 
 /** GET /vendor/listings/lookup/barcode/{code} (vendor_barcode.py). */
 export interface BarcodeListing { listing_id: string; title: string; price_ngwee: number; status: string; stock_mode: string; stock_qty: number | null; barcode: string | null }
+
+export type BulkPriceAdjustmentKind = "delta_ngwee" | "percent_bps";
+export interface BulkPriceLine {
+  listing_id: string; title: string; old_price_ngwee: number | null; new_price_ngwee: number | null;
+  skip_reason: string | null; warnings: string[];
+}
+export interface BulkPricePreviewBody {
+  listing_ids: string[]; adjustment_kind: BulkPriceAdjustmentKind; adjustment_value: number;
+}
+export interface BulkPriceApplyBody extends BulkPricePreviewBody { operation_id: string }
+export interface BulkPricePreviewResponse { lines: BulkPriceLine[] }
+export interface BulkPriceApplyResponse {
+  batch_id: string; operation_id: string; applied_count: number; skipped_count: number;
+  idempotent_replay: boolean; lines: BulkPriceLine[];
+}

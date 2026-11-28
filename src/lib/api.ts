@@ -1,5 +1,5 @@
 import { config } from "./config";
-import type { ActionBody, BarcodeListing, VerifyPickupResponse, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
+import type { ActionBody, BarcodeListing, BulkPriceApplyBody, BulkPriceApplyResponse, BulkPricePreviewBody, BulkPricePreviewResponse, VerifyPickupResponse, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
 import type { QueuedAction } from "./offline-queue";
 
 let tokenProvider: () => Promise<string | null> = async () => null;
@@ -48,6 +48,17 @@ export const api = {
   order: (id: string) => request<OrderDetail>(`/vendor/orders/${encodeURIComponent(id)}`),
   act: (id: string, action: VendorActionName, body: ActionBody = {}, idempotencyKey?: string) =>
     request<unknown>(`/vendor/orders/${encodeURIComponent(id)}/${action}`, { method: "POST", body: JSON.stringify(body), idempotencyKey }),
+  bulkPricePreview: (body: BulkPricePreviewBody) =>
+    request<BulkPricePreviewResponse>("/vendor/listings/bulk-price/preview", {
+      method: "POST",
+      body: JSON.stringify(body),
+    }),
+  bulkPriceApply: (body: BulkPriceApplyBody) =>
+    request<BulkPriceApplyResponse>("/vendor/listings/bulk-price/apply", {
+      method: "POST",
+      body: JSON.stringify(body),
+      idempotencyKey: body.operation_id,
+    }),
 };
 
 /** Maps a queued action to its API call. 4xx (not 408/429) is dropped as unrecoverable; network or 5xx retries. */
