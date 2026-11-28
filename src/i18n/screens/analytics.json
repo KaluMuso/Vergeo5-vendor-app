@@ -6,6 +6,7 @@
     "views": "Views",
     "orders": "Orders",
     "gmv": "Sales",
-    "topListings": "Top products"
+    "topListings": "Top products",
+    "detailLine": "{impressions} impressions · {views} product page views"
   }
 }
