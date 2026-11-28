@@ -1,6 +1,6 @@
 jest.mock("@/lib/config", () => ({ config: { apiBaseUrl: "http://api.test", supabaseUrl: "", supabaseAnonKey: "" } }));
 import { ApiError } from "@/lib/api";
-import { registerDevice, unregisterDevice, type DeviceDeps } from "@/lib/device";
+import { REFRESH_AFTER_MS, registerDevice, shouldRefreshRegistration, unregisterDevice, type DeviceDeps } from "@/lib/device";
 import { isMissingRoute, isSupported, resetFeatures } from "@/lib/features";
 
 function deps(over: Partial<DeviceDeps> = {}): DeviceDeps & { data: Map<string, string> } {
@@ -71,6 +71,20 @@ describe("device registration", () => {
     d.data.set("vendor.device-id.v1", "dev1");
     await unregisterDevice(d);
     expect(JSON.parse(d.data.get("vendor.device-revokes.v1")!)).toEqual(["dev1"]);
+  });
+  it("re-registers on every launch so the server's last_seen_at is refreshed", async () => {
+    const reg = jest.fn(async () => ({ id: "dev1" }));
+    const d = deps({ register: reg });
+    await registerDevice(d, "tok");
+    await registerDevice(d, "tok");
+    await registerDevice(d, "tok");
+    expect(reg).toHaveBeenCalledTimes(3);
+    expect(d.data.get("vendor.device-id.v1")).toBe("dev1");
+  });
+  it("refreshes after 12 hours in the foreground, not before", () => {
+    expect(shouldRefreshRegistration(0, REFRESH_AFTER_MS - 1)).toBe(false);
+    expect(shouldRefreshRegistration(0, REFRESH_AFTER_MS)).toBe(true);
+    expect(REFRESH_AFTER_MS).toBeLessThan(14 * 24 * 60 * 60 * 1000);
   });
   it("tells a missing route from a normal not-found", () => {
     expect(isMissingRoute(404, undefined)).toBe(true);

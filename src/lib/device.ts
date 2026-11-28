@@ -5,6 +5,10 @@ import type { KeyValueStore } from "./offline-queue";
 const KEY = "vendor.device-id.v1";
 const PENDING_KEY = "vendor.device-revokes.v1";
 
+/** The API treats a token not seen for 14 days as abandoned, so refresh well inside that. */
+export const REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
+export function shouldRefreshRegistration(lastMs: number, nowMs: number): boolean { return nowMs - lastMs >= REFRESH_AFTER_MS; }
+
 export interface DeviceDeps {
   store: KeyValueStore & { removeItem(k: string): Promise<void> };
   register(token: string): Promise<{ id: string }>;
