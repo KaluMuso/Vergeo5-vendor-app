@@ -1,0 +1,13 @@
+{
+  "stock": {
+    "title": "Adjust stock",
+    "current": "In stock now",
+    "add": "Add",
+    "remove": "Remove",
+    "reason": "Reason",
+    "reasonDefault": "Counted in shop",
+    "apply": "Save",
+    "applied": "Stock updated.",
+    "queued": "Saved. It will send when signal returns."
+  }
+}

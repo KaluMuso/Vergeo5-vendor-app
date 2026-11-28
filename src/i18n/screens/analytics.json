@@ -1,0 +1,12 @@
+{
+  "analytics": {
+    "title": "Performance",
+    "window7": "7 days",
+    "window30": "30 days",
+    "views": "Views",
+    "orders": "Orders",
+    "gmv": "Sales",
+    "topListings": "Top products",
+    "detailLine": "{impressions} impressions · {views} product page views"
+  }
+}

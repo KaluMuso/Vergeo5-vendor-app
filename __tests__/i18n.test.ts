@@ -6,7 +6,7 @@ function walk(dir: string): string[] {
   return fs.readdirSync(dir, { withFileTypes: true }).flatMap((e) => (e.isDirectory() ? walk(path.join(dir, e.name)) : [path.join(dir, e.name)]));
 }
 describe("i18n", () => {
-  it("plural and values", () => { expect(t("orders.items", { count: 1 })).toBe("1 item"); expect(t("orders.items", { count: 3 })).toBe("3 items"); expect(t("scan.result", { code: "X" })).toBe("Scanned: X"); });
+  it("plural and values", () => { expect(t("orders.items", { count: 1 })).toBe("1 item"); expect(t("orders.items", { count: 3 })).toBe("3 items"); expect(t("scan.barcode", { code: "X" })).toBe("Barcode: X"); });
   it("missing key returns key", () => { expect(t("nope.nope")).toBe("nope.nope"); });
   it("every static t('key') used in source exists", () => {
     const keys = new Set(allKeys());

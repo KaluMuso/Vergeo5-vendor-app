@@ -1,0 +1,12 @@
+{
+  "profile": {
+    "title": "Shop profile",
+    "name": "Shop name",
+    "description": "Description",
+    "landmark": "Landmark",
+    "whatsapp": "WhatsApp number",
+    "completeness": "Profile {score}% complete",
+    "save": "Save",
+    "saved": "Saved."
+  }
+}

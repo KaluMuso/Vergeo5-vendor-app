@@ -1,0 +1,15 @@
+{
+  "more": {
+    "title": "More",
+    "profile": "Shop profile",
+    "analytics": "Performance",
+    "scan": "Scan barcode",
+    "pending": "Pending actions",
+    "settings": "Settings",
+    "pendingEmpty": "Nothing waiting to send.",
+    "discard": "Discard",
+    "retryNow": "Send now",
+    "failed": "Could not send. Check this action.",
+    "comingSoon": "Coming soon"
+  }
+}
