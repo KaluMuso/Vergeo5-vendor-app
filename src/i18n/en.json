@@ -74,6 +74,8 @@
   },
   "settings": {
     "title": "Settings",
+    "showAllMenu": "Show all menu items",
+    "showAllMenuHint": "Show every item under More regardless of your business type. This only changes navigation, not what you are allowed to do.",
     "alerts": "Order alerts",
     "alertsOn": "Alerts are on",
     "alertsOff": "Turn on alerts",
