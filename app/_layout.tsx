@@ -5,12 +5,15 @@ import { AppState } from "react-native";
 import { shouldRefreshRegistration } from "@/lib/device";
 import { enableAlerts } from "@/lib/push";
 import { supabase } from "@/lib/session";
+import { initSentry, wrapRoot } from "@/lib/sentry";
+
+initSentry();
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true }),
 });
 
-export default function RootLayout() {
+function RootLayout() {
   const [signedIn, setSignedIn] = useState<boolean | null>(null);
   const segments = useSegments();
   const router = useRouter();
@@ -52,3 +55,5 @@ export default function RootLayout() {
 
   return <Stack screenOptions={{ headerShown: false }} />;
 }
+
+export default wrapRoot(RootLayout);
