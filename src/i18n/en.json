@@ -37,15 +37,21 @@
     "reject": "Decline",
     "rejectReason": "Reason for declining",
     "trackingNote": "Delivery note",
-    "declineReason": "Reason for declining"
+    "codPhoneNotConfirmed": "Do not send this order yet. Convergeo will call the customer to confirm their phone number first.",
+    "declineReason": "Reason for declining",
+    "reasonNeeded": "Type why you are declining, then press Decline again.",
+    "noteNeeded": "Type a delivery note, such as the rider's name, then press Dispatch again.",
+    "declineTitle": "Decline this order?",
+    "declineBody": "The order is cancelled. You can't undo this.",
+    "keep": "Keep the order"
   },
   "action": {
     "confirm": "Accept",
     "reject": "Decline",
     "pack": "Mark packed",
     "ship": "Dispatch",
-    "ready-for-collection": "Ready for collection",
-    "ready-for-pickup": "Ready for courier pickup"
+    "ready_for_collection": "Ready for the rider",
+    "ready_for_pickup": "Ready for the customer"
   },
   "scan": {
     "title": "Scan barcode",

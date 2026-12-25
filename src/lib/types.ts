@@ -1,5 +1,5 @@
 /** Mirrors services/api vendor_order_queue.py and vendor_orders.py. Replace with @vergeo/types once published. */
-export type VendorActionName = "confirm" | "reject" | "pack" | "ship" | "ready-for-collection" | "ready-for-pickup";
+export type VendorActionName = "confirm" | "reject" | "pack" | "ship" | "ready_for_collection" | "ready_for_pickup";
 
 export interface OrderQueueItem {
   id: string; status: string; fulfilment: string; total_ngwee: number; item_count: number;
