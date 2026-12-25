@@ -13,6 +13,7 @@ export default function Settings() {
     <View style={styles.screen}>
       <Text style={styles.h1}>{t("settings.title")}</Text>
       <Text style={styles.cardTitle}>{t("settings.alerts")}</Text>
+      <Text style={styles.banner}>{t("settings.notSendingYet")}</Text>
       <Pressable style={styles.button} onPress={async () => setToken(await enableAlerts())} accessibilityRole="button">
         <Text style={styles.buttonText}>{token ? t("settings.alertsOn") : t("settings.alertsOff")}</Text>
       </Pressable>

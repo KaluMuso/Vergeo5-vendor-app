@@ -1,12 +1,12 @@
-import { useLocalSearchParams, useRouter } from "expo-router";
-import { useEffect, useRef, useState } from "react";
+import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { useCallback, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput } from "react-native";
 import { t } from "@/i18n";
 import { api, ApiError } from "@/lib/api";
 import { formatK } from "@/lib/money";
 import { actionBody, missingTextKey } from "@/lib/order-actions";
 import { orderActionErrorKey } from "@/lib/order-errors";
-import { awaitingCall, itemLine, orderCode, paymentKey, waitingForPayment } from "@/lib/order-view";
+import { awaitingCall, canCheckPickup, itemLine, orderCode, paymentKey, waitingForPayment } from "@/lib/order-view";
 import { offlineQueue } from "@/lib/queue-instance";
 import type { OrderDetail, VendorActionName } from "@/lib/types";
 import { styles } from "@/components/styles";
@@ -22,9 +22,10 @@ export default function OrderScreen() {
   const [busy, setBusy] = useState(false);
   const sending = useRef(false);
 
-  useEffect(() => {
+  // Reload on every visit: the call may have been confirmed, or the order cancelled, since it was opened.
+  useFocusEffect(useCallback(() => {
     if (id) void api.order(id).then(setOrder).catch(() => setFailed(true));
-  }, [id]);
+  }, [id]));
 
   async function send(action: VendorActionName) {
     if (!order || sending.current) return;
@@ -77,6 +78,11 @@ export default function OrderScreen() {
       {canShip ? <TextInput style={styles.input} placeholder={t("order.trackingNote")} value={note} onChangeText={setNote} /> : null}
       {canReject ? <TextInput style={styles.input} placeholder={t("order.declineReason")} value={reason} onChangeText={setReason} /> : null}
       {failed ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
+      {canCheckPickup(order) ? (
+        <Pressable style={styles.button} onPress={() => router.push({ pathname: "/(tabs)/scan", params: { orderId: order.id } })} accessibilityRole="button">
+          <Text style={styles.buttonText}>{t("order.checkPickup")}</Text>
+        </Pressable>
+      ) : null}
       {order.available_actions.filter((a) => a !== "ship" || !awaitingCall(order)).map((a) => (
         <Pressable key={a} style={[styles.button, a === "reject" && styles.danger, busy && { opacity: 0.6 }]} onPress={() => run(a)} disabled={busy} accessibilityRole="button">
           <Text style={styles.buttonText}>{t(`action.${a}`)}</Text>

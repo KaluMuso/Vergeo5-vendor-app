@@ -41,6 +41,7 @@
     "waitingPayment": "Waiting for the customer to pay. Don't pack or send anything.",
     "waitingCall": "Wait for our call to the customer. You can pack now. Don't send it until we confirm.",
     "customerPhone": "Customer's number: {phone}",
+    "checkPickup": "Enter the customer's code",
     "delivery": "Delivery",
     "pickup": "The customer collects from your shop",
     "reject": "Decline",
@@ -93,6 +94,7 @@
     "alertsOn": "Alerts are on",
     "alertsOff": "Turn on alerts",
     "battery": "On some phones, turn off battery saving for this app so alerts ring when the phone sleeps.",
+    "notSendingYet": "New-order alerts are not being sent yet. Check the Orders tab often.",
     "signOut": "Sign out",
     "signOutFailed": "Could not sign out. Check your connection and try again.",
     "language": "Language"

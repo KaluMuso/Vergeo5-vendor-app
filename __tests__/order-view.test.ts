@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import { awaitingCall, itemLine, orderCode, paymentKey, waitingForPayment } from "@/lib/order-view";
+import { awaitingCall, canCheckPickup, itemLine, orderCode, paymentKey, waitingForPayment } from "@/lib/order-view";
 
 describe("order view", () => {
   it("shows the same order code as the web", () => { expect(orderCode("ab12cd34-ef56-0000-0000-000000000000")).toBe("AB12CD34"); });
@@ -21,5 +21,10 @@ describe("order view", () => {
     expect(awaitingCall({ ...pending, fulfilment: "pickup" })).toBe(false);
     for (const status of ["cancelled", "shipped", "delivered", "completed"]) expect(awaitingCall({ ...pending, status })).toBe(false);
     expect(awaitingCall({ ...pending, cash_phone_confirm_pending: false })).toBe(false);
+  });
+  it("offers the code check only on a pickup order that is ready", () => {
+    expect(canCheckPickup({ fulfilment: "pickup", status: "ready" })).toBe(true);
+    expect(canCheckPickup({ fulfilment: "delivery", status: "ready" })).toBe(false);
+    expect(canCheckPickup({ fulfilment: "pickup", status: "processing" })).toBe(false);
   });
 });

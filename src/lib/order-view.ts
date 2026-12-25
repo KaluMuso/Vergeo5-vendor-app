@@ -24,6 +24,11 @@ export function awaitingCall(order: Pick<OrderDetail, "cash_phone_confirm_pendin
   return Boolean(order.cash_phone_confirm_pending) && order.fulfilment === "delivery" && ["placed", "confirmed", "processing", "ready"].includes(order.status);
 }
 
+/** The customer is at the counter: a pickup order that is ready can be handed over with their code. */
+export function canCheckPickup(order: Pick<OrderDetail, "fulfilment" | "status">): boolean {
+  return order.fulfilment === "pickup" && order.status === "ready";
+}
+
 export function paymentKey(order: Pick<OrderDetail, "cod" | "paid">): string | null {
   if (order.cod) return "order.cod";
   return order.paid ? "order.paid" : null;

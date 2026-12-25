@@ -1,5 +1,5 @@
-import { Link } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { Link, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
@@ -38,9 +38,8 @@ export default function Listings() {
     setRefreshing(false);
   }, []);
   const { pending } = useQueueSync(load);
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // Also runs on coming back from another screen, so the list is not stale.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   async function togglePause(listing: ListingSummary) {
     const paused = isPaused(listing);

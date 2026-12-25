@@ -1,5 +1,5 @@
-import { Link } from "expo-router";
-import { useCallback, useEffect, useState } from "react";
+import { Link, useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { OrderCard } from "@/components/OrderCard";
 import { styles, ui } from "@/components/styles";
@@ -22,7 +22,8 @@ export default function Home() {
     setRefreshing(false);
   }, []);
   const { pending, failed } = useQueueSync(load);
-  useEffect(() => { void load(); }, [load]);
+  // Also runs on coming back from another screen, so the list is not stale.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const counts = Object.entries(data?.queue_counts ?? {}).filter(([, n]) => n > 0);
   return (

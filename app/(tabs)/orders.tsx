@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { OrderCard } from "@/components/OrderCard";
 import { styles, ui } from "@/components/styles";
@@ -22,7 +23,8 @@ export default function Orders() {
     setRefreshing(false);
   }, [filter]);
   const { pending } = useQueueSync(load);
-  useEffect(() => { void load(); }, [load]);
+  // Also runs on coming back from another screen, so the list is not stale.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   return (
     <View style={styles.screen}>

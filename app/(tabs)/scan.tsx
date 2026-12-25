@@ -1,9 +1,10 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
-import { Link } from "expo-router";
+import { Link, useLocalSearchParams, useRouter } from "expo-router";
+import { orderCode } from "@/lib/order-view";
 import { api, ApiError } from "@/lib/api";
 import { isMissingRoute, isSupported, markUnsupported } from "@/lib/features";
 import { formatK } from "@/lib/money";
@@ -21,6 +22,21 @@ export default function Scan() {
   const [orderId, setOrderId] = useState("");
   const [pin, setPin] = useState("");
   const lock = useRef(false);
+  const router = useRouter();
+  const params = useLocalSearchParams<{ orderId?: string }>();
+  const [fromOrder, setFromOrder] = useState<string | null>(null);
+
+  // Opened from an order: go straight to the code box for that order.
+  useEffect(() => {
+    if (!params.orderId) return;
+    lock.current = false;
+    setResult(null);
+    setManual(true);
+    setFromOrder(params.orderId);
+    setOrderId(params.orderId);
+    setPin("");
+    router.setParams({ orderId: "" });
+  }, [params.orderId, router]);
 
   async function verify(input: { qrToken: string } | { orderId: string; pin: string }) {
     if (lock.current) return;
@@ -67,7 +83,11 @@ export default function Scan() {
     return (
       <View style={styles.screen}>
         <Text style={styles.h1}>{t("scan.pickupTitle")}</Text>
-        <TextInput style={styles.input} placeholder={t("scan.orderId")} autoCapitalize="none" value={orderId} onChangeText={setOrderId} />
+        {fromOrder && fromOrder === orderId ? (
+          <Text style={styles.cardTitle}>{t("order.code", { code: orderCode(orderId) })}</Text>
+        ) : (
+          <TextInput style={styles.input} placeholder={t("scan.orderId")} autoCapitalize="none" value={orderId} onChangeText={setOrderId} />
+        )}
         <TextInput style={styles.input} placeholder={t("scan.pin")} keyboardType="number-pad" maxLength={6} value={pin} onChangeText={setPin} />
         <Pressable style={styles.button} disabled={busy || pin.length !== 6 || !orderId.trim()} onPress={() => verify({ orderId: orderId.trim(), pin })} accessibilityRole="button"><Text style={styles.buttonText}>{busy ? t("scan.verifying") : t("scan.verifyPin")}</Text></Pressable>
         <Pressable onPress={() => setManual(false)} accessibilityRole="button"><Text style={styles.cardTitle}>{t("scan.useCamera")}</Text></Pressable>
