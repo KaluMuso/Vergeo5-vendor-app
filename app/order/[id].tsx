@@ -6,6 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import { formatK } from "@/lib/money";
 import { actionBody, missingTextKey } from "@/lib/order-actions";
 import { orderActionErrorKey } from "@/lib/order-errors";
+import { itemLine, orderCode, paymentKey, waitingForPayment } from "@/lib/order-view";
 import { offlineQueue } from "@/lib/queue-instance";
 import type { OrderDetail, VendorActionName } from "@/lib/types";
 import { styles } from "@/components/styles";
@@ -56,13 +57,18 @@ export default function OrderScreen() {
   const total = order.items.reduce((sum, i) => sum + i.qty * i.unit_price_ngwee, 0) + order.delivery_fee_ngwee;
   const canReject = order.available_actions.includes("reject");
   const canShip = order.available_actions.includes("ship");
+  const payment = paymentKey(order);
 
   return (
     <ScrollView style={styles.screen} contentContainerStyle={{ gap: 12, paddingBottom: 24 }} keyboardShouldPersistTaps="handled">
-      <Text style={styles.h1}>{t("order.title")}</Text>
-      {order.items.map((i) => (<Text key={i.id} style={styles.cardTitle}>{`${i.qty} × ${i.title}`}</Text>))}
+      <Text style={styles.h1}>{t("order.code", { code: orderCode(order.id) })}</Text>
+      <Text style={styles.muted}>{`${t(`status.${order.status}`)} · ${t(order.fulfilment === "pickup" ? "order.pickup" : "order.delivery")}`}</Text>
+      {waitingForPayment(order) ? <Text style={styles.banner}>{t("order.waitingPayment")}</Text> : null}
+      {order.cash_phone_confirm_pending ? <Text style={styles.banner}>{t("order.waitingCall")}</Text> : null}
+      {order.items.map((i) => (<Text key={i.id} style={styles.cardTitle}>{itemLine(i)}</Text>))}
       <Text style={styles.price}>{`${t("order.total")}: ${formatK(total)}`}</Text>
-      <Text style={styles.muted}>{order.cod ? t("order.cod") : order.paid ? t("order.paid") : order.status}</Text>
+      {payment ? <Text style={styles.muted}>{t(payment)}</Text> : null}
+      {order.customer_phone ? <Text style={styles.muted} selectable>{t("order.customerPhone", { phone: order.customer_phone })}</Text> : null}
       {canShip ? <TextInput style={styles.input} placeholder={t("order.trackingNote")} value={note} onChangeText={setNote} /> : null}
       {canReject ? <TextInput style={styles.input} placeholder={t("order.declineReason")} value={reason} onChangeText={setReason} /> : null}
       {failed ? <Text style={styles.error}>{t(errorKey)}</Text> : null}

@@ -5,10 +5,17 @@ export interface OrderQueueItem {
   id: string; status: string; fulfilment: string; total_ngwee: number; item_count: number;
   preview_title: string; created_at: string; available_actions: VendorActionName[]; urgency: number;
 }
-export interface OrderItemSummary { id: string; title: string; qty: number; unit_price_ngwee: number; }
+export interface OrderItemSummary {
+  id: string; title: string | null; qty: number; unit_price_ngwee: number;
+  variant_options?: { group: string; value: string }[]; variant_sku?: string | null;
+}
 export interface OrderDetail {
   id: string; status: string; fulfilment: string; cod: boolean; paid: boolean; delivery_fee_ngwee: number;
   created_at: string; items: OrderItemSummary[]; available_actions: VendorActionName[];
+  /** Cash orders only. */
+  customer_phone?: string | null;
+  /** Cash order still waiting for the Convergeo phone call: it cannot be marked sent. */
+  cash_phone_confirm_pending?: boolean;
 }
 export interface ActionBody { reason?: string; tracking_note?: string }
 
