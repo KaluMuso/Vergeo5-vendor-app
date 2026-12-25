@@ -16,5 +16,5 @@ describe("i18n", () => {
     for (const f of files) for (const m of fs.readFileSync(f, "utf8").matchAll(/\bt\("([a-z][\w.-]*)"/g)) if (!keys.has(m[1]!)) missing.push(`${path.basename(f)}:${m[1]}`);
     expect(missing).toEqual([]);
   });
-  it("action keys cover every vendor action", () => { for (const a of ["confirm", "reject", "pack", "ship", "ready-for-collection", "ready-for-pickup"]) expect(t(`action.${a}`)).not.toBe(`action.${a}`); });
+  it("action keys cover every vendor action", () => { for (const a of ["confirm", "reject", "pack", "ship", "ready_for_collection", "ready_for_pickup"]) expect(t(`action.${a}`)).not.toBe(`action.${a}`); });
 });
