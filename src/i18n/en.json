@@ -37,6 +37,7 @@
     "reject": "Decline",
     "rejectReason": "Reason for declining",
     "trackingNote": "Delivery note",
+    "codPhoneNotConfirmed": "Do not send this order yet. Convergeo will call the customer to confirm their phone number first.",
     "declineReason": "Reason for declining"
   },
   "action": {
