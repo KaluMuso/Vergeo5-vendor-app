@@ -4,6 +4,7 @@ import { Pressable, Text, TextInput, View } from "react-native";
 import { t } from "@/i18n";
 import { api, ApiError } from "@/lib/api";
 import { formatK } from "@/lib/money";
+import { orderActionErrorKey } from "@/lib/order-errors";
 import { offlineQueue } from "@/lib/queue-instance";
 import type { OrderDetail, VendorActionName } from "@/lib/types";
 import { styles } from "@/components/styles";
@@ -15,6 +16,7 @@ export default function OrderScreen() {
   const [note, setNote] = useState("");
   const [reason, setReason] = useState("");
   const [failed, setFailed] = useState(false);
+  const [errorKey, setErrorKey] = useState("common.error");
 
   useEffect(() => {
     if (id) void api.order(id).then(setOrder).catch(() => setFailed(true));
@@ -23,13 +25,14 @@ export default function OrderScreen() {
   async function run(action: VendorActionName) {
     if (!order) return;
     const body = action === "reject" ? { reason } : action === "ship" ? { tracking_note: note } : {};
+    setFailed(false);
     try {
       await api.act(order.id, action, body);
       router.back();
     } catch (e) {
       // Network failure or server error: keep the vendor moving, send later with the same idempotency key.
       if (!(e instanceof ApiError) || e.status >= 500) { await offlineQueue.enqueue(order.id, action, body); router.back(); }
-      else setFailed(true);
+      else { setErrorKey(orderActionErrorKey(e)); setFailed(true); }
     }
   }
 
@@ -47,7 +50,7 @@ export default function OrderScreen() {
       <Text style={styles.muted}>{order.cod ? t("order.cod") : order.paid ? t("order.paid") : order.status}</Text>
       {canShip ? <TextInput style={styles.input} placeholder={t("order.trackingNote")} value={note} onChangeText={setNote} /> : null}
       {canReject ? <TextInput style={styles.input} placeholder={t("order.declineReason")} value={reason} onChangeText={setReason} /> : null}
-      {failed ? <Text style={styles.error}>{t("common.error")}</Text> : null}
+      {failed ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
       {order.available_actions.map((a) => (
         <Pressable key={a} style={[styles.button, a === "reject" && styles.danger]} onPress={() => run(a)} accessibilityRole="button">
           <Text style={styles.buttonText}>{t(`action.${a}`)}</Text>
