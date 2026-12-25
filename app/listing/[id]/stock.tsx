@@ -76,6 +76,8 @@ export default function StockAdjust() {
         await offlineQueue.remove(entry.id);
         setMessage(t("common.error"));
       } else {
+        // Already queued: clear the number so a second press cannot add it again.
+        setDelta(0);
         setMessage(t("stock.queued"));
       }
     }
@@ -107,7 +109,7 @@ export default function StockAdjust() {
       {context.branch_tracked ? (
         <View style={ui.chips}>
           {context.branches.filter((b) => b.active).map((b) => (
-            <Pressable key={b.location_id} onPress={() => setChosen(b.location_id)} style={[ui.chip, b.location_id === branch && ui.chipOn]} accessibilityRole="button" accessibilityState={{ selected: b.location_id === branch }}>
+            <Pressable key={b.location_id} onPress={() => { setChosen(b.location_id); setDelta(0); }} style={[ui.chip, b.location_id === branch && ui.chipOn]} accessibilityRole="button" accessibilityState={{ selected: b.location_id === branch }}>
               <Text style={[ui.chipText, b.location_id === branch && ui.chipTextOn]}>{`${b.label ?? t("stock.branch")} (${b.stock_qty})`}</Text>
             </Pressable>
           ))}
