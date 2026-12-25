@@ -6,7 +6,7 @@ import { api, ApiError } from "@/lib/api";
 import { formatK } from "@/lib/money";
 import { actionBody, missingTextKey } from "@/lib/order-actions";
 import { orderActionErrorKey } from "@/lib/order-errors";
-import { itemLine, orderCode, paymentKey, waitingForPayment } from "@/lib/order-view";
+import { awaitingCall, itemLine, orderCode, paymentKey, waitingForPayment } from "@/lib/order-view";
 import { offlineQueue } from "@/lib/queue-instance";
 import type { OrderDetail, VendorActionName } from "@/lib/types";
 import { styles } from "@/components/styles";
@@ -56,7 +56,7 @@ export default function OrderScreen() {
   if (!order) return <Text style={styles.muted}>{t("common.loading")}</Text>;
   const total = order.items.reduce((sum, i) => sum + i.qty * i.unit_price_ngwee, 0) + order.delivery_fee_ngwee;
   const canReject = order.available_actions.includes("reject");
-  const canShip = order.available_actions.includes("ship");
+  const canShip = order.available_actions.includes("ship") && !awaitingCall(order);
   const payment = paymentKey(order);
 
   return (
@@ -64,7 +64,7 @@ export default function OrderScreen() {
       <Text style={styles.h1}>{t("order.code", { code: orderCode(order.id) })}</Text>
       <Text style={styles.muted}>{`${t(`status.${order.status}`)} · ${t(order.fulfilment === "pickup" ? "order.pickup" : "order.delivery")}`}</Text>
       {waitingForPayment(order) ? <Text style={styles.banner}>{t("order.waitingPayment")}</Text> : null}
-      {order.cash_phone_confirm_pending ? <Text style={styles.banner}>{t("order.waitingCall")}</Text> : null}
+      {awaitingCall(order) ? <Text style={styles.banner}>{t("order.waitingCall")}</Text> : null}
       {order.items.map((i) => (<Text key={i.id} style={styles.cardTitle}>{itemLine(i)}</Text>))}
       <Text style={styles.price}>{`${t("order.total")}: ${formatK(total)}`}</Text>
       {payment ? <Text style={styles.muted}>{t(payment)}</Text> : null}
@@ -72,7 +72,7 @@ export default function OrderScreen() {
       {canShip ? <TextInput style={styles.input} placeholder={t("order.trackingNote")} value={note} onChangeText={setNote} /> : null}
       {canReject ? <TextInput style={styles.input} placeholder={t("order.declineReason")} value={reason} onChangeText={setReason} /> : null}
       {failed ? <Text style={styles.error}>{t(errorKey)}</Text> : null}
-      {order.available_actions.map((a) => (
+      {order.available_actions.filter((a) => a !== "ship" || !awaitingCall(order)).map((a) => (
         <Pressable key={a} style={[styles.button, a === "reject" && styles.danger, busy && { opacity: 0.6 }]} onPress={() => run(a)} disabled={busy} accessibilityRole="button">
           <Text style={styles.buttonText}>{t(`action.${a}`)}</Text>
         </Pressable>

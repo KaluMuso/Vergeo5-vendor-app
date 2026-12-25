@@ -19,6 +19,11 @@ export function waitingForPayment(order: Pick<OrderDetail, "cod" | "paid" | "sta
   return !order.cod && !order.paid && order.status === "placed";
 }
 
+/** Same rule as the web: only an open delivery order waits for the call. Pickup and finished orders do not. */
+export function awaitingCall(order: Pick<OrderDetail, "cash_phone_confirm_pending" | "fulfilment" | "status">): boolean {
+  return Boolean(order.cash_phone_confirm_pending) && order.fulfilment === "delivery" && ["placed", "confirmed", "processing", "ready"].includes(order.status);
+}
+
 export function paymentKey(order: Pick<OrderDetail, "cod" | "paid">): string | null {
   if (order.cod) return "order.cod";
   return order.paid ? "order.paid" : null;

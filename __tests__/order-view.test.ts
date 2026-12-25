@@ -1,5 +1,5 @@
 import { t } from "@/i18n";
-import { itemLine, orderCode, paymentKey, waitingForPayment } from "@/lib/order-view";
+import { awaitingCall, itemLine, orderCode, paymentKey, waitingForPayment } from "@/lib/order-view";
 
 describe("order view", () => {
   it("shows the same order code as the web", () => { expect(orderCode("ab12cd34-ef56-0000-0000-000000000000")).toBe("AB12CD34"); });
@@ -14,5 +14,12 @@ describe("order view", () => {
     expect(waitingForPayment({ cod: false, paid: true, status: "placed" })).toBe(false);
     expect(waitingForPayment({ cod: false, paid: false, status: "cancelled" })).toBe(false);
     expect(paymentKey({ cod: false, paid: false })).toBeNull();
+  });
+  it("says to wait for the call only on an open cash delivery order", () => {
+    const pending = { cash_phone_confirm_pending: true, fulfilment: "delivery", status: "processing" };
+    expect(awaitingCall(pending)).toBe(true);
+    expect(awaitingCall({ ...pending, fulfilment: "pickup" })).toBe(false);
+    for (const status of ["cancelled", "shipped", "delivered", "completed"]) expect(awaitingCall({ ...pending, status })).toBe(false);
+    expect(awaitingCall({ ...pending, cash_phone_confirm_pending: false })).toBe(false);
   });
 });
