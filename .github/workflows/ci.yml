@@ -22,3 +22,5 @@ jobs:
       - run: npm run lint
       - run: npm run typecheck
       - run: npm test
+      # Lint and tests do not prove the app can be bundled for a phone.
+      - run: npx expo export --platform android --output-dir ./.export-check
