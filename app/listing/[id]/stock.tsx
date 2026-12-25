@@ -50,7 +50,14 @@ export default function StockAdjust() {
       saleUnit: listing.sale_unit,
       unitStepMilli: listing.unit_step_milli,
     };
-    const entry = await offlineQueue.enqueueOp(op);
+    let entry;
+    try {
+      entry = await offlineQueue.enqueueOp(op);
+    } catch {
+      setMessage(t("common.error"));
+      setSaving(false);
+      return;
+    }
     try {
       await api.adjustStock(id, {
         operation_id: entry.id,

@@ -37,8 +37,13 @@ export default function OrderScreen() {
       router.back();
     } catch (e) {
       // Network failure or server error: keep the vendor moving, send later with the same idempotency key.
-      if (!(e instanceof ApiError) || e.status >= 500) { await offlineQueue.enqueue(order.id, action, body); router.back(); }
-      else { setErrorKey(orderActionErrorKey(e)); setFailed(true); sending.current = false; setBusy(false); }
+      if (!(e instanceof ApiError) || e.status >= 500) {
+        try { await offlineQueue.enqueue(order.id, action, body); router.back(); return; }
+        catch { setErrorKey("common.error"); }
+      } else setErrorKey(orderActionErrorKey(e));
+      setFailed(true);
+      sending.current = false;
+      setBusy(false);
     }
   }
 

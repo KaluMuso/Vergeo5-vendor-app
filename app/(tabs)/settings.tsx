@@ -8,6 +8,7 @@ import { styles } from "@/components/styles";
 
 export default function Settings() {
   const [token, setToken] = useState<string | null>(null);
+  const [signOutFailed, setSignOutFailed] = useState(false);
   return (
     <View style={styles.screen}>
       <Text style={styles.h1}>{t("settings.title")}</Text>
@@ -16,7 +17,14 @@ export default function Settings() {
         <Text style={styles.buttonText}>{token ? t("settings.alertsOn") : t("settings.alertsOff")}</Text>
       </Pressable>
       <Text style={styles.muted}>{t("settings.battery")}</Text>
-      <Pressable style={[styles.button, styles.danger]} onPress={async () => { await disableAlerts(); await supabase.auth.signOut(); await account.forget(); }} accessibilityRole="button">
+      {signOutFailed ? <Text style={styles.error}>{t("settings.signOutFailed")}</Text> : null}
+      <Pressable style={[styles.button, styles.danger]} onPress={async () => {
+        await disableAlerts();
+        // With no connection the sign-out can fail and leave the shop signed in; keep its waiting actions then.
+        const { error } = await supabase.auth.signOut();
+        setSignOutFailed(Boolean(error));
+        if (!error) await account.forget();
+      }} accessibilityRole="button">
         <Text style={styles.buttonText}>{t("settings.signOut")}</Text>
       </Pressable>
     </View>

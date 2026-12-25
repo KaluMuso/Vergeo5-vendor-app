@@ -6,24 +6,34 @@ import { actionPath } from "./order-actions";
 let tokenProvider: () => Promise<string | null> = async () => null;
 export function setTokenProvider(fn: () => Promise<string | null>) { tokenProvider = fn; }
 
+/** A stalled connection must not hang for ever: it would block every later send. */
+export const REQUEST_TIMEOUT_MS = 25_000;
+
 async function request<T>(path: string, init: RequestInit & { idempotencyKey?: string } = {}): Promise<T> {
   const token = await tokenProvider();
-  const res = await fetch(`${config.apiBaseUrl}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      // An owner with more than one shop must say which; this app works on the main one.
-      "X-Vendor-Branch": "primary",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init.idempotencyKey ? { "Idempotency-Key": init.idempotencyKey } : {}),
-    },
-  });
-  if (!res.ok) {
-    let code: string | undefined;
-    try { code = ((await res.json()) as { error?: { code?: string } }).error?.code; } catch { /* body is not JSON */ }
-    throw new ApiError(res.status, code);
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${config.apiBaseUrl}${path}`, {
+      ...init,
+      signal: abort.signal,
+      headers: {
+        "Content-Type": "application/json",
+        // An owner with more than one shop must say which; this app works on the main one.
+        "X-Vendor-Branch": "primary",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.idempotencyKey ? { "Idempotency-Key": init.idempotencyKey } : {}),
+      },
+    });
+    if (!res.ok) {
+      let code: string | undefined;
+      try { code = ((await res.json()) as { error?: { code?: string } }).error?.code; } catch { /* body is not JSON */ }
+      throw new ApiError(res.status, code);
+    }
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
   }
-  return (await res.json()) as T;
 }
 
 export class ApiError extends Error { constructor(public status: number, public code?: string) { super(`API ${status}`); } }

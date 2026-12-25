@@ -94,6 +94,7 @@
     "alertsOff": "Turn on alerts",
     "battery": "On some phones, turn off battery saving for this app so alerts ring when the phone sleeps.",
     "signOut": "Sign out",
+    "signOutFailed": "Could not sign out. Check your connection and try again.",
     "language": "Language"
   },
   "push": {
