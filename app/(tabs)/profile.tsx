@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
@@ -31,9 +32,8 @@ export default function Profile() {
     setRefreshing(false);
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // On every visit: the picked shop may have changed.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   return (
     <ScrollView

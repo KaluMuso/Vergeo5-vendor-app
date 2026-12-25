@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
@@ -32,9 +33,8 @@ export default function Analytics() {
     setRefreshing(false);
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // On every visit: the picked shop may have changed.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const windowLabel =
     data?.window_days === 7 ? t("analytics.window7") : data?.window_days === 30 ? t("analytics.window30") : null;

@@ -21,6 +21,8 @@ export interface QueuedAction {
   refused?: boolean;
   /** Who queued it. Another account on the same phone never sees or sends it. */
   owner?: string;
+  /** The shop it was made in, for an owner with several. */
+  branch?: string;
   /** Legacy v1 fields, kept readable for items saved by the first release. */
   orderId?: string;
   action?: VendorActionName;
@@ -71,6 +73,7 @@ export class OfflineQueue {
     private now: () => number = Date.now,
     private newId: () => string = newUuid,
     private currentUser: () => Promise<string | null> = async () => "local",
+    private currentBranch: () => Promise<string> = async () => "primary",
   ) {}
 
   private locked<T>(work: () => Promise<T>): Promise<T> {
@@ -107,12 +110,13 @@ export class OfflineQueue {
   async enqueueOp(op: QueuedOp): Promise<QueuedAction> {
     const user = await this.currentUser();
     if (!user) throw new Error("No signed-in account to queue this for");
+    const branch = await this.currentBranch();
     return this.locked(async () => {
       const items = await this.read();
       const key = opKey(op);
       const dup = key ? items.find((a) => !a.failed && a.owner === user && opKey(a.op) === key) : undefined;
       if (dup) return dup;
-      const entry: QueuedAction = { id: this.newId(), op, createdAt: this.now(), attempts: 0, nextAttemptAt: 0, failed: false, owner: user };
+      const entry: QueuedAction = { id: this.newId(), op, createdAt: this.now(), attempts: 0, nextAttemptAt: 0, failed: false, owner: user, branch };
       await this.save([...items, entry]);
       return entry;
     });
