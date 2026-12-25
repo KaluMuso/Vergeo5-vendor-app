@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { Pressable, Text, TextInput, View } from "react-native";
+import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import { t } from "@/i18n";
+import { helpUrl, passwordResetUrl } from "@/lib/links";
 import { supabase } from "@/lib/session";
 import { styles } from "@/components/styles";
 
@@ -26,6 +27,12 @@ export default function SignIn() {
       {failed ? <Text style={styles.error}>{t("auth.failed")}</Text> : null}
       <Pressable style={styles.button} onPress={submit} disabled={busy} accessibilityRole="button">
         <Text style={styles.buttonText}>{t("auth.submit")}</Text>
+      </Pressable>
+      <Pressable onPress={() => void Linking.openURL(passwordResetUrl())} accessibilityRole="link">
+        <Text style={styles.cardTitle}>{t("auth.forgot")}</Text>
+      </Pressable>
+      <Pressable onPress={() => void Linking.openURL(helpUrl())} accessibilityRole="link">
+        <Text style={styles.cardTitle}>{t("common.help")}</Text>
       </Pressable>
     </View>
   );

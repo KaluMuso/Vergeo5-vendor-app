@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
+import { loadErrorKey } from "@/lib/load-error";
 import { api } from "@/lib/api";
 import { formatK } from "@/lib/money";
 import type { AnalyticsSummary } from "@/lib/types";
@@ -15,25 +18,24 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function Analytics() {
+function AnalyticsScreen() {
   const [data, setData] = useState<AnalyticsSummary | null>(null);
-  const [offline, setOffline] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
       setData(await api.analyticsSummary());
-      setOffline(false);
-    } catch {
-      setOffline(true);
+      setProblem(null);
+    } catch (e) {
+      setProblem(loadErrorKey(e));
     }
     setRefreshing(false);
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // On every visit: the picked shop may have changed.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   const windowLabel =
     data?.window_days === 7 ? t("analytics.window7") : data?.window_days === 30 ? t("analytics.window30") : null;
@@ -46,7 +48,7 @@ export default function Analytics() {
     >
       <Text style={styles.h1}>{t("analytics.title")}</Text>
       {windowLabel ? <Text style={styles.muted}>{windowLabel}</Text> : null}
-      {offline ? <Text style={styles.banner}>{t("common.offline")}</Text> : null}
+      {problem ? <Text style={styles.banner}>{t(problem)}</Text> : null}
       {data ? (
         <>
           <Stat label={t("analytics.views")} value={String(data.total_views)} />
@@ -56,9 +58,13 @@ export default function Analytics() {
             {t("analytics.detailLine", { impressions: data.impressions, views: data.pdp_views })}
           </Text>
         </>
-      ) : offline ? null : (
+      ) : problem ? null : (
         <Text style={styles.muted}>{t("common.loading")}</Text>
       )}
     </ScrollView>
   );
+}
+
+export default function Analytics() {
+  return <PerShop><AnalyticsScreen /></PerShop>;
 }

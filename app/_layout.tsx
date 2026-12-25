@@ -5,6 +5,8 @@ import { AppState } from "react-native";
 import { shouldRefreshRegistration } from "@/lib/device";
 import { enableAlerts } from "@/lib/push";
 import { supabase } from "@/lib/session";
+// Sets which shop every request is for, before any screen loads.
+import "@/lib/queue-instance";
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({ shouldShowAlert: true, shouldPlaySound: true, shouldSetBadge: true, shouldShowBanner: true, shouldShowList: true }),

@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
+import { loadErrorKey } from "@/lib/load-error";
 import { api } from "@/lib/api";
 import type { VendorProfile } from "@/lib/types";
 
@@ -14,25 +17,24 @@ function FieldCard({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function Profile() {
+function ProfileScreen() {
   const [profile, setProfile] = useState<VendorProfile | null>(null);
-  const [offline, setOffline] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
     try {
       setProfile(await api.profile());
-      setOffline(false);
-    } catch {
-      setOffline(true);
+      setProblem(null);
+    } catch (e) {
+      setProblem(loadErrorKey(e));
     }
     setRefreshing(false);
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // On every visit: the picked shop may have changed.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   return (
     <ScrollView
@@ -41,7 +43,7 @@ export default function Profile() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
     >
       <Text style={styles.h1}>{t("profile.title")}</Text>
-      {offline ? <Text style={styles.banner}>{t("common.offline")}</Text> : null}
+      {problem ? <Text style={styles.banner}>{t(problem)}</Text> : null}
       {profile ? (
         <>
           <View style={ui.tile}>
@@ -53,9 +55,13 @@ export default function Profile() {
           {profile.whatsapp_msisdn ? <FieldCard label={t("profile.whatsapp")} value={profile.whatsapp_msisdn} /> : null}
           <Text style={styles.muted}>{profile.slug}</Text>
         </>
-      ) : offline ? null : (
+      ) : problem ? null : (
         <Text style={styles.muted}>{t("common.loading")}</Text>
       )}
     </ScrollView>
   );
+}
+
+export default function Profile() {
+  return <PerShop><ProfileScreen /></PerShop>;
 }

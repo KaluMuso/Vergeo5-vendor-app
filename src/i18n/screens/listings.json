@@ -6,6 +6,8 @@
     "unpause": "Resume",
     "paused": "Paused",
     "live": "Live",
+    "draft": "Draft",
+    "waitingApproval": "Waiting for approval",
     "stock": "{count} in stock",
     "unlimited": "Stock not counted",
     "price": "Price",

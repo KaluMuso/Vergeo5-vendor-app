@@ -1,7 +1,10 @@
-import { useCallback, useEffect, useState } from "react";
+import { useFocusEffect } from "expo-router";
+import { useCallback, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, Text, View } from "react-native";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
+import { loadErrorKey } from "@/lib/load-error";
 import { api } from "@/lib/api";
 import { formatK } from "@/lib/money";
 import type { PayoutBalances, PayoutHistoryItem } from "@/lib/types";
@@ -21,10 +24,10 @@ function BalanceRow({ label, amount }: { label: string; amount: number }) {
   );
 }
 
-export default function Payouts() {
+function PayoutsScreen() {
   const [balances, setBalances] = useState<PayoutBalances | null>(null);
   const [history, setHistory] = useState<PayoutHistoryItem[]>([]);
-  const [offline, setOffline] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
@@ -33,16 +36,15 @@ export default function Payouts() {
       const [b, h] = await Promise.all([api.payouts(), api.payoutHistory()]);
       setBalances(b);
       setHistory(h.items);
-      setOffline(false);
-    } catch {
-      setOffline(true);
+      setProblem(null);
+    } catch (e) {
+      setProblem(loadErrorKey(e));
     }
     setRefreshing(false);
   }, []);
 
-  useEffect(() => {
-    void load();
-  }, [load]);
+  // On every visit: the picked shop may have changed.
+  useFocusEffect(useCallback(() => { void load(); }, [load]));
 
   return (
     <ScrollView
@@ -51,7 +53,7 @@ export default function Payouts() {
       refreshControl={<RefreshControl refreshing={refreshing} onRefresh={load} />}
     >
       <Text style={styles.h1}>{t("payouts.title")}</Text>
-      {offline ? <Text style={styles.banner}>{t("common.offline")}</Text> : null}
+      {problem ? <Text style={styles.banner}>{t(problem)}</Text> : null}
       {balances?.payouts_paused ? <Text style={styles.banner}>{t("payouts.paused")}</Text> : null}
       {balances?.payouts_blocked ? <Text style={styles.error}>{t("payouts.blocked")}</Text> : null}
       {balances ? (
@@ -68,7 +70,7 @@ export default function Payouts() {
             </Text>
           ) : null}
         </>
-      ) : offline ? null : (
+      ) : problem ? null : (
         <Text style={styles.muted}>{t("common.loading")}</Text>
       )}
       <Text style={styles.cardTitle}>{t("payouts.history")}</Text>
@@ -76,7 +78,7 @@ export default function Payouts() {
         data={history}
         keyExtractor={(p) => p.id}
         scrollEnabled={false}
-        ListEmptyComponent={offline ? null : <Text style={styles.muted}>{t("payouts.empty")}</Text>}
+        ListEmptyComponent={problem ? null : <Text style={styles.muted}>{t("payouts.empty")}</Text>}
         renderItem={({ item }) => (
           <View style={styles.card}>
             <View style={ui.row}>
@@ -89,4 +91,8 @@ export default function Payouts() {
       />
     </ScrollView>
   );
+}
+
+export default function Payouts() {
+  return <PerShop><PayoutsScreen /></PerShop>;
 }

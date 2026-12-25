@@ -1,9 +1,11 @@
 import { CameraView, useCameraPermissions } from "expo-camera";
-import { useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
-import { Link } from "expo-router";
+import { Link, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
+import { orderCode } from "@/lib/order-view";
 import { api, ApiError } from "@/lib/api";
 import { isMissingRoute, isSupported, markUnsupported } from "@/lib/features";
 import { formatK } from "@/lib/money";
@@ -13,7 +15,7 @@ import { classifyVerifyError, looksLikeBarcode, verifyErrorKey } from "@/lib/pic
 type Result = { kind: "ok" } | { kind: "error"; key: string } | { kind: "barcode"; code: string; listing?: BarcodeListing; notFound?: boolean } | null;
 
 /** Scans a customer's pickup QR (or takes the 6-digit code) and confirms the handover. Needs signal: never queued offline. */
-export default function Scan() {
+function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
@@ -21,13 +23,45 @@ export default function Scan() {
   const [orderId, setOrderId] = useState("");
   const [pin, setPin] = useState("");
   const lock = useRef(false);
+  const router = useRouter();
+  const params = useLocalSearchParams<{ orderId?: string }>();
+  const [fromOrder, setFromOrder] = useState<string | null>(null);
+  /** Bumped when the screen is cleared, so a late answer for the last customer is not shown for the next one. */
+  const attempt = useRef(0);
+
+  const clear = useCallback(() => {
+    attempt.current += 1;
+    lock.current = false;
+    setBusy(false);
+    setResult(null);
+    setManual(false);
+    setFromOrder(null);
+    setOrderId("");
+    setPin("");
+  }, []);
+  // Leaving the screen forgets the order, so the next code is never checked against it.
+  useFocusEffect(useCallback(() => clear, [clear]));
+
+  // Opened from an order: go straight to the code box for that order.
+  useEffect(() => {
+    if (!params.orderId) return;
+    clear();
+    setManual(true);
+    setFromOrder(params.orderId);
+    setOrderId(params.orderId);
+    router.setParams({ orderId: "" });
+  }, [params.orderId, router, clear]);
 
   async function verify(input: { qrToken: string } | { orderId: string; pin: string }) {
     if (lock.current) return;
     lock.current = true;
     setBusy(true);
-    try { await api.verifyPickup(input); setResult({ kind: "ok" }); }
-    catch (e) { setResult({ kind: "error", key: verifyErrorKey(classifyVerifyError(e, "qrToken" in input ? "qr" : "pin")) }); }
+    const mine = attempt.current;
+    let outcome: Result;
+    try { await api.verifyPickup(input); outcome = { kind: "ok" }; }
+    catch (e) { outcome = { kind: "error", key: verifyErrorKey(classifyVerifyError(e, "qrToken" in input ? "qr" : "pin")) }; }
+    if (mine !== attempt.current) return;
+    setResult(outcome);
     setBusy(false);
   }
   /** Retail barcode: find the vendor's own product. Falls back to just showing the code if the API cannot look it up yet. */
@@ -67,10 +101,14 @@ export default function Scan() {
     return (
       <View style={styles.screen}>
         <Text style={styles.h1}>{t("scan.pickupTitle")}</Text>
-        <TextInput style={styles.input} placeholder={t("scan.orderId")} autoCapitalize="none" value={orderId} onChangeText={setOrderId} />
+        {fromOrder && fromOrder === orderId ? (
+          <Text style={styles.cardTitle}>{t("order.code", { code: orderCode(orderId) })}</Text>
+        ) : (
+          <TextInput style={styles.input} placeholder={t("scan.orderId")} autoCapitalize="none" value={orderId} onChangeText={setOrderId} />
+        )}
         <TextInput style={styles.input} placeholder={t("scan.pin")} keyboardType="number-pad" maxLength={6} value={pin} onChangeText={setPin} />
         <Pressable style={styles.button} disabled={busy || pin.length !== 6 || !orderId.trim()} onPress={() => verify({ orderId: orderId.trim(), pin })} accessibilityRole="button"><Text style={styles.buttonText}>{busy ? t("scan.verifying") : t("scan.verifyPin")}</Text></Pressable>
-        <Pressable onPress={() => setManual(false)} accessibilityRole="button"><Text style={styles.cardTitle}>{t("scan.useCamera")}</Text></Pressable>
+        <Pressable onPress={clear} accessibilityRole="button"><Text style={styles.cardTitle}>{t("scan.useCamera")}</Text></Pressable>
       </View>
     );
   }
@@ -96,4 +134,8 @@ export default function Scan() {
       <Pressable onPress={() => setManual(true)} accessibilityRole="button"><Text style={styles.cardTitle}>{t("scan.useCode")}</Text></Pressable>
     </View>
   );
+}
+
+export default function Scan() {
+  return <PerShop><ScanScreen /></PerShop>;
 }
