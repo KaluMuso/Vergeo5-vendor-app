@@ -1,6 +1,7 @@
 import { config } from "./config";
 import type { ActionBody, BarcodeListing, VerifyPickupResponse, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
 import type { QueuedAction } from "./offline-queue";
+import { actionPath } from "./order-actions";
 
 let tokenProvider: () => Promise<string | null> = async () => null;
 export function setTokenProvider(fn: () => Promise<string | null>) { tokenProvider = fn; }
@@ -47,7 +48,7 @@ export const api = {
   analyticsSummary: () => request<AnalyticsSummary>("/vendor/analytics/summary"),
   order: (id: string) => request<OrderDetail>(`/vendor/orders/${encodeURIComponent(id)}`),
   act: (id: string, action: VendorActionName, body: ActionBody = {}, idempotencyKey?: string) =>
-    request<unknown>(`/vendor/orders/${encodeURIComponent(id)}/${action}`, { method: "POST", body: JSON.stringify(body), idempotencyKey }),
+    request<unknown>(`/vendor/orders/${encodeURIComponent(id)}/${actionPath(action)}`, { method: "POST", body: JSON.stringify(body), idempotencyKey }),
 };
 
 /** Maps a queued action to its API call. 4xx (not 408/429) is dropped as unrecoverable; network or 5xx retries. */

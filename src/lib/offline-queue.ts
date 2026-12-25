@@ -1,3 +1,4 @@
+import { actionName } from "./order-actions";
 import type { ActionBody, VendorActionName } from "./types";
 
 /** Everything the vendor can do offline. Each op maps to exactly one idempotent API call. */
@@ -49,7 +50,8 @@ export function opKey(op: QueuedOp): string {
 function normalise(raw: QueuedAction): QueuedAction {
   // Items saved by the first release had orderId/action/body at the top level.
   const op: QueuedOp = raw.op ?? { type: "order", orderId: raw.orderId ?? "", action: raw.action ?? "confirm", body: raw.body ?? {} };
-  return { ...raw, op, nextAttemptAt: raw.nextAttemptAt ?? 0, failed: raw.failed ?? false };
+  const named = op.type === "order" ? { ...op, action: actionName(op.action) } : op;
+  return { ...raw, op: named, nextAttemptAt: raw.nextAttemptAt ?? 0, failed: raw.failed ?? false };
 }
 
 /** Durable FIFO of vendor actions. Order is preserved: the queue stops at the first action that must wait. */
