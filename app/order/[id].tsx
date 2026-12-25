@@ -24,7 +24,7 @@ export default function OrderScreen() {
 
   // Reload on every visit: the call may have been confirmed, or the order cancelled, since it was opened.
   useFocusEffect(useCallback(() => {
-    if (id) void api.order(id).then(setOrder).catch(() => setFailed(true));
+    if (id) void api.order(id).then((loaded) => { setOrder(loaded); setFailed(false); }).catch(() => setFailed(true));
   }, [id]));
 
   async function send(action: VendorActionName) {

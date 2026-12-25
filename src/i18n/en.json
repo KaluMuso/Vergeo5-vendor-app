@@ -91,7 +91,7 @@
   "settings": {
     "title": "Settings",
     "alerts": "Order alerts",
-    "alertsOn": "Alerts are on",
+    "alertsOn": "This phone is ready for alerts",
     "alertsOff": "Turn on alerts",
     "battery": "On some phones, turn off battery saving for this app so alerts ring when the phone sleeps.",
     "notSendingYet": "New-order alerts are not being sent yet. Check the Orders tab often.",
