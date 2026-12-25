@@ -30,9 +30,9 @@ export default function Pending() {
         renderItem={({ item }) => (
           <View style={styles.card}>
             <Text style={styles.cardTitle}>{label(item)}</Text>
-            {item.failed ? <Text style={styles.error}>{t("more.failed")}</Text> : null}
+            {item.failed ? <Text style={styles.error}>{t(item.refused ? "more.refused" : "more.failed")}</Text> : null}
             <View style={ui.row}>
-              {item.failed ? <Pressable onPress={async () => { await offlineQueue.resend(item.id); await reload(); }} accessibilityRole="button"><Text style={styles.cardTitle}>{t("more.retryNow")}</Text></Pressable> : <View />}
+              {item.failed && !item.refused ? <Pressable onPress={async () => { await offlineQueue.resend(item.id); await reload(); }} accessibilityRole="button"><Text style={styles.cardTitle}>{t("more.retryNow")}</Text></Pressable> : <View />}
               <Pressable onPress={async () => { await offlineQueue.remove(item.id); await reload(); }} accessibilityRole="button"><Text style={styles.error}>{t("more.discard")}</Text></Pressable>
             </View>
           </View>

@@ -6,6 +6,7 @@
     "scan": "Scan barcode",
     "pending": "Pending actions",
     "settings": "Settings",
+    "refused": "Not accepted. Open the order or product to check it, then discard this.",
     "pendingEmpty": "Nothing waiting to send.",
     "discard": "Discard",
     "retryNow": "Send now",
