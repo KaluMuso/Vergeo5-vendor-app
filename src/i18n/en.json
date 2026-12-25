@@ -3,7 +3,9 @@
     "loading": "Loading…",
     "retry": "Try again",
     "error": "Something went wrong.",
-    "offline": "You are offline. Actions will be sent when signal returns."
+    "offline": "No connection. Actions will be sent when signal returns.",
+    "signedOut": "Your sign-in has ended. Sign out and sign in again.",
+    "notShop": "This account has no shop. Sign in with your shop's email."
   },
   "auth": {
     "title": "Sign in",
@@ -32,20 +34,33 @@
   "order": {
     "title": "Order",
     "total": "Total",
-    "cod": "Cash on delivery",
-    "paid": "Paid and held by Vergeo5",
+    "cod": "Cash order. The customer pays when they get it.",
+    "paid": "Paid. Convergeo keeps the money safe.",
+    "code": "Order {code}",
+    "untitledItem": "Product",
+    "waitingPayment": "Waiting for the customer to pay. Don't pack or send anything.",
+    "waitingCall": "Wait for our call to the customer. You can pack now. Don't send it until we confirm.",
+    "customerPhone": "Customer's number: {phone}",
+    "delivery": "Delivery",
+    "pickup": "The customer collects from your shop",
     "reject": "Decline",
     "rejectReason": "Reason for declining",
     "trackingNote": "Delivery note",
-    "declineReason": "Reason for declining"
+    "codPhoneNotConfirmed": "Do not send this order yet. Convergeo will call the customer to confirm their phone number first.",
+    "declineReason": "Reason for declining",
+    "reasonNeeded": "Type why you are declining, then press Decline again.",
+    "noteNeeded": "Type a delivery note, such as the rider's name, then press Dispatch again.",
+    "declineTitle": "Decline this order?",
+    "declineBody": "The order is cancelled. You can't undo this.",
+    "keep": "Keep the order"
   },
   "action": {
     "confirm": "Accept",
     "reject": "Decline",
     "pack": "Mark packed",
     "ship": "Dispatch",
-    "ready-for-collection": "Ready for collection",
-    "ready-for-pickup": "Ready for courier pickup"
+    "ready_for_collection": "Ready for the rider",
+    "ready_for_pickup": "Ready for the customer"
   },
   "scan": {
     "title": "Scan barcode",
@@ -79,6 +94,7 @@
     "alertsOff": "Turn on alerts",
     "battery": "On some phones, turn off battery saving for this app so alerts ring when the phone sleeps.",
     "signOut": "Sign out",
+    "signOutFailed": "Could not sign out. Check your connection and try again.",
     "language": "Language"
   },
   "push": {

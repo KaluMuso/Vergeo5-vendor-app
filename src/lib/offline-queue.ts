@@ -1,3 +1,4 @@
+import { actionName } from "./order-actions";
 import type { ActionBody, VendorActionName } from "./types";
 
 /** Everything the vendor can do offline. Each op maps to exactly one idempotent API call. */
@@ -16,13 +17,17 @@ export interface QueuedAction {
   nextAttemptAt: number;
   /** Set after MAX_ATTEMPTS: kept for the vendor to resend or discard, never sent automatically. */
   failed: boolean;
+  /** The server said no: sending it again will not help. */
+  refused?: boolean;
+  /** Who queued it. Another account on the same phone never sees or sends it. */
+  owner?: string;
   /** Legacy v1 fields, kept readable for items saved by the first release. */
   orderId?: string;
   action?: VendorActionName;
   body?: ActionBody;
 }
 export interface KeyValueStore { getItem(k: string): Promise<string | null>; setItem(k: string, v: string): Promise<void> }
-export type SendResult = "ok" | "retry" | "drop";
+export type SendResult = "ok" | "retry" | "refused";
 export type Sender = (a: QueuedAction) => Promise<SendResult>;
 
 const KEY = "vendor.offline-queue.v1";
@@ -49,67 +54,109 @@ export function opKey(op: QueuedOp): string {
 function normalise(raw: QueuedAction): QueuedAction {
   // Items saved by the first release had orderId/action/body at the top level.
   const op: QueuedOp = raw.op ?? { type: "order", orderId: raw.orderId ?? "", action: raw.action ?? "confirm", body: raw.body ?? {} };
-  return { ...raw, op, nextAttemptAt: raw.nextAttemptAt ?? 0, failed: raw.failed ?? false };
+  const named = op.type === "order" ? { ...op, action: actionName(op.action) } : op;
+  return { ...raw, op: named, nextAttemptAt: raw.nextAttemptAt ?? 0, failed: raw.failed ?? false };
 }
 
-/** Durable FIFO of vendor actions. Order is preserved: the queue stops at the first action that must wait. */
+/**
+ * Durable FIFO of vendor actions. Order is preserved: the queue stops at the first action that must wait.
+ * Every read-change-save runs one at a time, so actions queued, sent or discarded together cannot overwrite each other.
+ */
 export class OfflineQueue {
-  constructor(private store: KeyValueStore, private now: () => number = Date.now, private newId: () => string = newUuid) {}
+  private tail: Promise<unknown> = Promise.resolve();
+  private flushing: Promise<number> | null = null;
 
-  async list(): Promise<QueuedAction[]> {
+  constructor(
+    private store: KeyValueStore,
+    private now: () => number = Date.now,
+    private newId: () => string = newUuid,
+    private currentUser: () => Promise<string | null> = async () => "local",
+  ) {}
+
+  private locked<T>(work: () => Promise<T>): Promise<T> {
+    const next = this.tail.then(work, work);
+    this.tail = next.catch(() => undefined);
+    return next;
+  }
+  private async read(): Promise<QueuedAction[]> {
     const raw = await this.store.getItem(KEY);
     return raw ? (JSON.parse(raw) as QueuedAction[]).map(normalise) : [];
   }
+  private save(items: QueuedAction[]) { return this.store.setItem(KEY, JSON.stringify(items)); }
+  private change(edit: (items: QueuedAction[]) => QueuedAction[]): Promise<void> {
+    return this.locked(async () => this.save(edit(await this.read())));
+  }
+
+  /** This account's actions. Ones saved before accounts were recorded are given to the first account seen. */
+  async list(): Promise<QueuedAction[]> {
+    const user = await this.currentUser();
+    if (!user) return [];
+    return this.locked(async () => {
+      let items = await this.read();
+      if (items.some((a) => !a.owner)) {
+        items = items.map((a) => (a.owner ? a : { ...a, owner: user }));
+        await this.save(items);
+      }
+      return items.filter((a) => a.owner === user);
+    });
+  }
   /** Actions still waiting to be sent automatically. */
   async pending(): Promise<QueuedAction[]> { return (await this.list()).filter((a) => !a.failed); }
-  private save(items: QueuedAction[]) { return this.store.setItem(KEY, JSON.stringify(items)); }
 
   /** Queue any op. Toggles and order actions that are already waiting are not queued twice. */
   async enqueueOp(op: QueuedOp): Promise<QueuedAction> {
-    const items = await this.list();
-    const key = opKey(op);
-    const dup = key ? items.find((a) => !a.failed && opKey(a.op) === key) : undefined;
-    if (dup) return dup;
-    const entry: QueuedAction = { id: this.newId(), op, createdAt: this.now(), attempts: 0, nextAttemptAt: 0, failed: false };
-    await this.save([...items, entry]);
-    return entry;
+    const user = await this.currentUser();
+    if (!user) throw new Error("No signed-in account to queue this for");
+    return this.locked(async () => {
+      const items = await this.read();
+      const key = opKey(op);
+      const dup = key ? items.find((a) => !a.failed && a.owner === user && opKey(a.op) === key) : undefined;
+      if (dup) return dup;
+      const entry: QueuedAction = { id: this.newId(), op, createdAt: this.now(), attempts: 0, nextAttemptAt: 0, failed: false, owner: user };
+      await this.save([...items, entry]);
+      return entry;
+    });
   }
   enqueue(orderId: string, action: VendorActionName, body: ActionBody = {}): Promise<QueuedAction> {
     return this.enqueueOp({ type: "order", orderId, action, body });
   }
 
-  async remove(id: string): Promise<void> { await this.save((await this.list()).filter((a) => a.id !== id)); }
+  async remove(id: string): Promise<void> { await this.change((items) => items.filter((a) => a.id !== id)); }
 
   /** Put a failed action back in line for the next flush. */
   async resend(id: string): Promise<void> {
-    await this.save((await this.list()).map((a) => (a.id === id ? { ...a, failed: false, attempts: 0, nextAttemptAt: 0 } : a)));
+    await this.change((items) => items.map((a) => (a.id === id ? { ...a, failed: false, refused: false, attempts: 0, nextAttemptAt: 0 } : a)));
   }
 
   /**
-   * Sends in order. Stops at the first "retry" so the order of actions is kept; an action that fails MAX_ATTEMPTS times
-   * is parked as failed (never silently dropped) and the queue moves on. Returns the sent count.
-   * `force` ignores backoff (used by the manual "send now" button).
+   * Sends in order. Stops at the first "retry" so the order of actions is kept; a refused action, or one that fails
+   * MAX_ATTEMPTS times, is parked as failed (never silently dropped) and the queue moves on. Returns the sent count.
+   * `force` ignores backoff (used by the manual "send now" button). Only one flush runs at a time.
    */
-  async flush(send: Sender, force = false): Promise<number> {
-    let items = await this.list();
+  flush(send: Sender, force = false): Promise<number> {
+    this.flushing ??= this.drain(send, force).finally(() => { this.flushing = null; });
+    return this.flushing;
+  }
+
+  private async drain(send: Sender, force: boolean): Promise<number> {
     let sent = 0;
     for (;;) {
-      const idx = items.findIndex((a) => !a.failed);
-      if (idx === -1) break;
-      const head = items[idx]!;
+      const head = (await this.list()).find((a) => !a.failed);
+      if (!head) break;
       if (!force && head.nextAttemptAt > this.now()) break;
+      // The account may have changed since the list was read.
+      if ((await this.currentUser()) !== head.owner) break;
       const result = await send(head);
-      if (result === "retry") {
-        const attempts = head.attempts + 1;
-        const failed = attempts >= MAX_ATTEMPTS;
-        items = items.map((a, i) => (i === idx ? { ...head, attempts, failed, nextAttemptAt: this.now() + backoffMs(attempts) } : a));
-        await this.save(items);
-        if (failed) continue;
-        break;
+      if (result === "ok") {
+        await this.remove(head.id);
+        sent += 1;
+        continue;
       }
-      items = items.filter((_, i) => i !== idx);
-      sent += 1;
-      await this.save(items);
+      const attempts = head.attempts + 1;
+      const failed = result === "refused" || attempts >= MAX_ATTEMPTS;
+      const next = { ...head, attempts, failed, refused: result === "refused", nextAttemptAt: this.now() + backoffMs(attempts) };
+      await this.change((items) => items.map((a) => (a.id === head.id ? next : a)));
+      if (!failed) break;
     }
     return sent;
   }

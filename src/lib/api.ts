@@ -1,26 +1,39 @@
 import { config } from "./config";
 import type { ActionBody, BarcodeListing, VerifyPickupResponse, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
-import type { QueuedAction } from "./offline-queue";
+import type { QueuedAction, SendResult } from "./offline-queue";
+import { actionPath } from "./order-actions";
 
 let tokenProvider: () => Promise<string | null> = async () => null;
 export function setTokenProvider(fn: () => Promise<string | null>) { tokenProvider = fn; }
 
+/** A stalled connection must not hang for ever: it would block every later send. */
+export const REQUEST_TIMEOUT_MS = 25_000;
+
 async function request<T>(path: string, init: RequestInit & { idempotencyKey?: string } = {}): Promise<T> {
   const token = await tokenProvider();
-  const res = await fetch(`${config.apiBaseUrl}${path}`, {
-    ...init,
-    headers: {
-      "Content-Type": "application/json",
-      ...(token ? { Authorization: `Bearer ${token}` } : {}),
-      ...(init.idempotencyKey ? { "Idempotency-Key": init.idempotencyKey } : {}),
-    },
-  });
-  if (!res.ok) {
-    let code: string | undefined;
-    try { code = ((await res.json()) as { error?: { code?: string } }).error?.code; } catch { /* body is not JSON */ }
-    throw new ApiError(res.status, code);
+  const abort = new AbortController();
+  const timer = setTimeout(() => abort.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${config.apiBaseUrl}${path}`, {
+      ...init,
+      signal: abort.signal,
+      headers: {
+        "Content-Type": "application/json",
+        // An owner with more than one shop must say which; this app works on the main one.
+        "X-Vendor-Branch": "primary",
+        ...(token ? { Authorization: `Bearer ${token}` } : {}),
+        ...(init.idempotencyKey ? { "Idempotency-Key": init.idempotencyKey } : {}),
+      },
+    });
+    if (!res.ok) {
+      let code: string | undefined;
+      try { code = ((await res.json()) as { error?: { code?: string } }).error?.code; } catch { /* body is not JSON */ }
+      throw new ApiError(res.status, code);
+    }
+    return (await res.json()) as T;
+  } finally {
+    clearTimeout(timer);
   }
-  return (await res.json()) as T;
 }
 
 export class ApiError extends Error { constructor(public status: number, public code?: string) { super(`API ${status}`); } }
@@ -47,11 +60,16 @@ export const api = {
   analyticsSummary: () => request<AnalyticsSummary>("/vendor/analytics/summary"),
   order: (id: string) => request<OrderDetail>(`/vendor/orders/${encodeURIComponent(id)}`),
   act: (id: string, action: VendorActionName, body: ActionBody = {}, idempotencyKey?: string) =>
-    request<unknown>(`/vendor/orders/${encodeURIComponent(id)}/${action}`, { method: "POST", body: JSON.stringify(body), idempotencyKey }),
+    request<unknown>(`/vendor/orders/${encodeURIComponent(id)}/${actionPath(action)}`, { method: "POST", body: JSON.stringify(body), idempotencyKey }),
 };
 
-/** Maps a queued action to its API call. 4xx (not 408/429) is dropped as unrecoverable; network or 5xx retries. */
-export async function sendQueued(a: QueuedAction): Promise<"ok" | "retry" | "drop"> {
+/** The server said no and always will. An ended sign-in, a timeout or "too many requests" can be tried again. */
+export function isRefusal(e: unknown): boolean {
+  return e instanceof ApiError && e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status);
+}
+
+/** Maps a queued action to its API call. A 4xx refusal is kept for the shop to see; an ended sign-in, 408, 429, network or 5xx retries. */
+export async function sendQueued(a: QueuedAction): Promise<SendResult> {
   try {
     const op = a.op;
     if (op.type === "order") await api.act(op.orderId, op.action, op.body, a.id);
@@ -59,7 +77,6 @@ export async function sendQueued(a: QueuedAction): Promise<"ok" | "retry" | "dro
     else await api.adjustStock(op.listingId, { operation_id: a.id, delta: op.delta, reason: op.reason, sale_unit: op.saleUnit, unit_step_milli: op.unitStepMilli });
     return "ok";
   } catch (e) {
-    if (e instanceof ApiError) return e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429 ? "drop" : "retry";
-    return "retry";
+    return isRefusal(e) ? "refused" : "retry";
   }
 }

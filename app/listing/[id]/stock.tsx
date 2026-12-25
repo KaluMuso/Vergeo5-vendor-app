@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
-import { api, ApiError } from "@/lib/api";
+import { api, isRefusal } from "@/lib/api";
 import { offlineQueue } from "@/lib/queue-instance";
 import type { ListingSummary, StockContext } from "@/lib/types";
 
@@ -50,7 +50,14 @@ export default function StockAdjust() {
       saleUnit: listing.sale_unit,
       unitStepMilli: listing.unit_step_milli,
     };
-    const entry = await offlineQueue.enqueueOp(op);
+    let entry;
+    try {
+      entry = await offlineQueue.enqueueOp(op);
+    } catch {
+      setMessage(t("common.error"));
+      setSaving(false);
+      return;
+    }
     try {
       await api.adjustStock(id, {
         operation_id: entry.id,
@@ -64,7 +71,7 @@ export default function StockAdjust() {
       setDelta(0);
       await load();
     } catch (e) {
-      if (e instanceof ApiError && e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429) {
+      if (isRefusal(e)) {
         await offlineQueue.remove(entry.id);
         setMessage(t("common.error"));
       } else {
