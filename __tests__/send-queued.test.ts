@@ -34,16 +34,22 @@ describe("sendQueued", () => {
     await sendQueued({ ...base, op: { type: "listing", listingId: "l1", action: "unpause" } });
     expect(calls(f).map((c) => c[0])).toEqual(["http://api.test/vendor/listings/l1/pause", "http://api.test/vendor/listings/l1/unpause"]);
   });
-  it("drops 4xx, retries 5xx, 408 and 429", async () => {
+  it("reports 4xx as refused, retries an ended sign-in, 5xx, 408 and 429", async () => {
     const a: QueuedAction = { ...base, op: { type: "order", orderId: "o1", action: "pack", body: {} } };
-    mockFetch(409); expect(await sendQueued(a)).toBe("drop");
-    mockFetch(422); expect(await sendQueued(a)).toBe("drop");
+    mockFetch(409); expect(await sendQueued(a)).toBe("refused");
+    mockFetch(422); expect(await sendQueued(a)).toBe("refused");
     mockFetch(500); expect(await sendQueued(a)).toBe("retry");
+    mockFetch(401); expect(await sendQueued(a)).toBe("retry");
     mockFetch(408); expect(await sendQueued(a)).toBe("retry");
     mockFetch(429); expect(await sendQueued(a)).toBe("retry");
   });
   it("retries on network failure", async () => {
     (globalThis as { fetch: unknown }).fetch = jest.fn(async () => { throw new Error("offline"); });
     expect(await sendQueued({ ...base, op: { type: "order", orderId: "o1", action: "pack", body: {} } })).toBe("retry");
+  });
+  it("names the main shop on every call", async () => {
+    const f = mockFetch(200);
+    await sendQueued({ ...base, op: { type: "order", orderId: "o1", action: "pack", body: {} } });
+    expect(calls(f)[0]![1].headers["X-Vendor-Branch"]).toBe("primary");
   });
 });

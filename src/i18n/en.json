@@ -3,7 +3,9 @@
     "loading": "Loading…",
     "retry": "Try again",
     "error": "Something went wrong.",
-    "offline": "You are offline. Actions will be sent when signal returns."
+    "offline": "No connection. Actions will be sent when signal returns.",
+    "signedOut": "Your sign-in has ended. Sign out and sign in again.",
+    "notShop": "This account has no shop. Sign in with your shop's email."
   },
   "auth": {
     "title": "Sign in",

@@ -3,6 +3,7 @@ import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { OrderCard } from "@/components/OrderCard";
 import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
+import { loadErrorKey } from "@/lib/load-error";
 import { api } from "@/lib/api";
 import type { OrderQueueItem, QueueStatusFilter } from "@/lib/types";
 import { useQueueSync } from "@/lib/use-queue-sync";
@@ -12,12 +13,12 @@ const FILTERS: QueueStatusFilter[] = ["needs_action", "placed", "confirmed", "pr
 export default function Orders() {
   const [filter, setFilter] = useState<QueueStatusFilter>("needs_action");
   const [items, setItems] = useState<OrderQueueItem[]>([]);
-  const [offline, setOffline] = useState(false);
+  const [problem, setProblem] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
 
   const load = useCallback(async () => {
     setRefreshing(true);
-    try { setItems(await api.queue(filter)); setOffline(false); } catch { setOffline(true); }
+    try { setItems(await api.queue(filter)); setProblem(null); } catch (e) { setProblem(loadErrorKey(e)); }
     setRefreshing(false);
   }, [filter]);
   const { pending } = useQueueSync(load);
@@ -33,7 +34,7 @@ export default function Orders() {
           </Pressable>
         ))}
       </View>
-      {offline ? <Text style={styles.banner}>{t("common.offline")}</Text> : null}
+      {problem ? <Text style={styles.banner}>{t(problem)}</Text> : null}
       {pending > 0 ? <Text style={styles.banner}>{t("orders.waiting", { count: pending })}</Text> : null}
       <FlatList
         data={items}

@@ -82,4 +82,26 @@ describe("OfflineQueue v2", () => {
   });
 
   it("newUuid is a v4 uuid", () => { expect(newUuid()).toMatch(/^[0-9a-f]{8}-[0-9a-f]{4}-4[0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/); });
+  it("keeps a refused action, does not count it as sent, and carries on", async () => {
+    const q = mk();
+    await q.enqueue("bad", "confirm");
+    await q.enqueue("good", "pack");
+    const sent = await q.flush(async (a) => (a.op.type === "order" && a.op.orderId === "bad" ? "refused" : "ok"));
+    expect(sent).toBe(1);
+    expect(await q.list()).toMatchObject([{ failed: true, refused: true }]);
+  });
+
+  it("never shows or sends another account's actions on the same phone", async () => {
+    let user = "first";
+    const store = memory();
+    const q = new OfflineQueue(store, () => clock, () => `u${++n}`, async () => user);
+    await q.enqueue("o1", "confirm");
+    user = "second";
+    const send = jest.fn(async () => "ok" as const);
+    expect(await q.list()).toEqual([]);
+    await q.flush(send);
+    expect(send).not.toHaveBeenCalled();
+    user = "first";
+    expect((await q.list()).length).toBe(1);
+  });
 });

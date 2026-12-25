@@ -1,6 +1,6 @@
 import { config } from "./config";
 import type { ActionBody, BarcodeListing, VerifyPickupResponse, AnalyticsSummary, Dashboard, ListingSummary, OrderDetail, OrderQueueItem, PayoutBalances, PayoutHistory, QueueStatusFilter, StockContext, VendorActionName, VendorProfile } from "./types";
-import type { QueuedAction } from "./offline-queue";
+import type { QueuedAction, SendResult } from "./offline-queue";
 import { actionPath } from "./order-actions";
 
 let tokenProvider: () => Promise<string | null> = async () => null;
@@ -12,6 +12,8 @@ async function request<T>(path: string, init: RequestInit & { idempotencyKey?: s
     ...init,
     headers: {
       "Content-Type": "application/json",
+      // An owner with more than one shop must say which; this app works on the main one.
+      "X-Vendor-Branch": "primary",
       ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(init.idempotencyKey ? { "Idempotency-Key": init.idempotencyKey } : {}),
     },
@@ -51,8 +53,8 @@ export const api = {
     request<unknown>(`/vendor/orders/${encodeURIComponent(id)}/${actionPath(action)}`, { method: "POST", body: JSON.stringify(body), idempotencyKey }),
 };
 
-/** Maps a queued action to its API call. 4xx (not 408/429) is dropped as unrecoverable; network or 5xx retries. */
-export async function sendQueued(a: QueuedAction): Promise<"ok" | "retry" | "drop"> {
+/** Maps a queued action to its API call. A 4xx refusal is kept for the shop to see; an ended sign-in, 408, 429, network or 5xx retries. */
+export async function sendQueued(a: QueuedAction): Promise<SendResult> {
   try {
     const op = a.op;
     if (op.type === "order") await api.act(op.orderId, op.action, op.body, a.id);
@@ -60,7 +62,7 @@ export async function sendQueued(a: QueuedAction): Promise<"ok" | "retry" | "dro
     else await api.adjustStock(op.listingId, { operation_id: a.id, delta: op.delta, reason: op.reason, sale_unit: op.saleUnit, unit_step_milli: op.unitStepMilli });
     return "ok";
   } catch (e) {
-    if (e instanceof ApiError) return e.status >= 400 && e.status < 500 && e.status !== 408 && e.status !== 429 ? "drop" : "retry";
+    if (e instanceof ApiError) return e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status) ? "refused" : "retry";
     return "retry";
   }
 }
