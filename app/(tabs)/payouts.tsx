@@ -2,6 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { FlatList, RefreshControl, ScrollView, Text, View } from "react-native";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
 import { loadErrorKey } from "@/lib/load-error";
 import { api } from "@/lib/api";
@@ -23,7 +24,7 @@ function BalanceRow({ label, amount }: { label: string; amount: number }) {
   );
 }
 
-export default function Payouts() {
+function PayoutsScreen() {
   const [balances, setBalances] = useState<PayoutBalances | null>(null);
   const [history, setHistory] = useState<PayoutHistoryItem[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -90,4 +91,8 @@ export default function Payouts() {
       />
     </ScrollView>
   );
+}
+
+export default function Payouts() {
+  return <PerShop><PayoutsScreen /></PerShop>;
 }

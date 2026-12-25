@@ -8,6 +8,7 @@
     "settings": "Settings",
     "refused": "Not accepted. Open the order or product to check it, then discard this.",
     "shop": "Which shop are you working in?",
+    "shopPending": "{name} (not approved yet)",
     "pendingEmpty": "Nothing waiting to send.",
     "discard": "Discard",
     "retryNow": "Send now",

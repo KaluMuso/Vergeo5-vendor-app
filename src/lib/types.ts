@@ -54,4 +54,4 @@ export interface VerifyPickupResponse { order_id: string; from_status: string; t
 export interface BarcodeListing { listing_id: string; title: string; price_ngwee: number; status: string; stock_mode: string; stock_qty: number | null; barcode: string | null }
 
 /** GET /vendor/businesses (vendor_branches.py, fields the app uses). `enabled` is false while second shops are off. */
-export interface BusinessesResponse { enabled: boolean; businesses: { branches: { id: string; display_name: string; is_primary: boolean }[] }[] }
+export interface BusinessesResponse { enabled: boolean; businesses: { branches: { id: string; display_name: string; is_primary: boolean; branch_status?: string }[] }[] }

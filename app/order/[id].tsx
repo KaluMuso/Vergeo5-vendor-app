@@ -1,17 +1,18 @@
 import { useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { useCallback, useRef, useState } from "react";
 import { Alert, Pressable, ScrollView, Text, TextInput } from "react-native";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
 import { api, ApiError } from "@/lib/api";
 import { formatK } from "@/lib/money";
 import { actionBody, missingTextKey } from "@/lib/order-actions";
 import { orderActionErrorKey } from "@/lib/order-errors";
 import { awaitingCall, canCheckPickup, itemLine, orderCode, paymentKey, waitingForPayment } from "@/lib/order-view";
-import { offlineQueue } from "@/lib/queue-instance";
+import { branches, offlineQueue } from "@/lib/queue-instance";
 import type { OrderDetail, VendorActionName } from "@/lib/types";
 import { styles } from "@/components/styles";
 
-export default function OrderScreen() {
+function OrderScreenScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const [order, setOrder] = useState<OrderDetail | null>(null);
@@ -33,13 +34,14 @@ export default function OrderScreen() {
     setBusy(true);
     const body = actionBody(action, reason, note);
     setFailed(false);
+    const shop = await branches.current();
     try {
-      await api.act(order.id, action, body);
+      await api.act(order.id, action, body, undefined, shop);
       router.back();
     } catch (e) {
       // Network failure or server error: keep the vendor moving, send later with the same idempotency key.
       if (!(e instanceof ApiError) || e.status >= 500) {
-        try { await offlineQueue.enqueue(order.id, action, body); router.back(); return; }
+        try { await offlineQueue.enqueue(order.id, action, body, shop); router.back(); return; }
         catch { setErrorKey("common.error"); }
       } else setErrorKey(orderActionErrorKey(e));
       setFailed(true);
@@ -90,4 +92,8 @@ export default function OrderScreen() {
       ))}
     </ScrollView>
   );
+}
+
+export default function OrderScreen() {
+  return <PerShop><OrderScreenScreen /></PerShop>;
 }

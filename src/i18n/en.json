@@ -3,6 +3,7 @@
     "loading": "Loading…",
     "retry": "Try again",
     "help": "Help and contact",
+    "shop": "Shop: {name}",
     "error": "Something went wrong.",
     "offline": "No connection. Actions will be sent when signal returns.",
     "signedOut": "Your sign-in has ended. Sign out and sign in again.",

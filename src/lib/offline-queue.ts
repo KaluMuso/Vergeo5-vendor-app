@@ -107,10 +107,11 @@ export class OfflineQueue {
   async pending(): Promise<QueuedAction[]> { return (await this.list()).filter((a) => !a.failed); }
 
   /** Queue any op. Toggles and order actions that are already waiting are not queued twice. */
-  async enqueueOp(op: QueuedOp): Promise<QueuedAction> {
+  /** Pass the shop the order or product was loaded for, so a switch in between cannot move it to another. */
+  async enqueueOp(op: QueuedOp, shop?: string): Promise<QueuedAction> {
     const user = await this.currentUser();
     if (!user) throw new Error("No signed-in account to queue this for");
-    const branch = await this.currentBranch();
+    const branch = shop ?? (await this.currentBranch());
     return this.locked(async () => {
       const items = await this.read();
       const key = opKey(op);
@@ -121,8 +122,8 @@ export class OfflineQueue {
       return entry;
     });
   }
-  enqueue(orderId: string, action: VendorActionName, body: ActionBody = {}): Promise<QueuedAction> {
-    return this.enqueueOp({ type: "order", orderId, action, body });
+  enqueue(orderId: string, action: VendorActionName, body: ActionBody = {}, shop?: string): Promise<QueuedAction> {
+    return this.enqueueOp({ type: "order", orderId, action, body }, shop);
   }
 
   async remove(id: string): Promise<void> { await this.change((items) => items.filter((a) => a.id !== id)); }

@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { FlatList, Pressable, RefreshControl, Text, View } from "react-native";
 import { OrderCard } from "@/components/OrderCard";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
 import { loadErrorKey } from "@/lib/load-error";
 import { api } from "@/lib/api";
@@ -11,7 +12,7 @@ import { useQueueSync } from "@/lib/use-queue-sync";
 
 const FILTERS: QueueStatusFilter[] = ["needs_action", "placed", "confirmed", "processing", "ready", "shipped", "delivered", "completed", "cancelled", "all"];
 
-export default function Orders() {
+function OrdersScreen() {
   const [filter, setFilter] = useState<QueueStatusFilter>("needs_action");
   const [items, setItems] = useState<OrderQueueItem[]>([]);
   const [problem, setProblem] = useState<string | null>(null);
@@ -47,4 +48,8 @@ export default function Orders() {
       />
     </View>
   );
+}
+
+export default function Orders() {
+  return <PerShop><OrdersScreen /></PerShop>;
 }

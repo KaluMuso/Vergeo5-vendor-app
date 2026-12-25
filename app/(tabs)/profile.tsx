@@ -2,6 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
 import { loadErrorKey } from "@/lib/load-error";
 import { api } from "@/lib/api";
@@ -16,7 +17,7 @@ function FieldCard({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function Profile() {
+function ProfileScreen() {
   const [profile, setProfile] = useState<VendorProfile | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -59,4 +60,8 @@ export default function Profile() {
       )}
     </ScrollView>
   );
+}
+
+export default function Profile() {
+  return <PerShop><ProfileScreen /></PerShop>;
 }

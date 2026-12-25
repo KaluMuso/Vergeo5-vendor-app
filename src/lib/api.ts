@@ -56,8 +56,9 @@ export const api = {
   verifyPickup: (input: { qrToken: string } | { orderId: string; pin: string }) =>
     request<VerifyPickupResponse>("/vendor/pickup/verify", { method: "POST", body: JSON.stringify("qrToken" in input ? { qr_token: input.qrToken } : { order_id: input.orderId, pin: input.pin }) }),
   registerDevice: (token: string, platform: "android" | "ios", appVersion?: string) =>
-    request<{ id: string; platform: string }>("/vendor/devices", { method: "POST", body: JSON.stringify({ token, platform, app_version: appVersion }) }),
-  revokeDevice: (id: string) => request<{ id: string; revoked: boolean }>(`/vendor/devices/${encodeURIComponent(id)}`, { method: "DELETE" }),
+    // The phone is registered to the main shop whichever is picked, so sign-out always finds it again.
+    request<{ id: string; platform: string }>("/vendor/devices", { method: "POST", body: JSON.stringify({ token, platform, app_version: appVersion }), branch: "primary" }),
+  revokeDevice: (id: string) => request<{ id: string; revoked: boolean }>(`/vendor/devices/${encodeURIComponent(id)}`, { method: "DELETE", branch: "primary" }),
   listingByBarcode: (code: string) => request<BarcodeListing>(`/vendor/listings/lookup/barcode/${encodeURIComponent(code)}`),
   payouts: () => request<PayoutBalances>("/vendor/payouts"),
   payoutHistory: () => request<PayoutHistory>("/vendor/payouts/history"),

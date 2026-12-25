@@ -2,13 +2,14 @@ import { useLocalSearchParams } from "expo-router";
 import { useCallback, useEffect, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
 import { api, isRefusal } from "@/lib/api";
 import { currentStock, stockBranch } from "@/lib/listing-view";
-import { offlineQueue } from "@/lib/queue-instance";
+import { branches, offlineQueue } from "@/lib/queue-instance";
 import type { ListingSummary, StockContext } from "@/lib/types";
 
-export default function StockAdjust() {
+function StockAdjustScreen() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const [listing, setListing] = useState<ListingSummary | null>(null);
   const [context, setContext] = useState<StockContext | null>(null);
@@ -52,7 +53,7 @@ export default function StockAdjust() {
     };
     let entry;
     try {
-      entry = await offlineQueue.enqueueOp(op);
+      entry = await offlineQueue.enqueueOp(op, await branches.current());
     } catch {
       setMessage(t("common.error"));
       setSaving(false);
@@ -66,7 +67,7 @@ export default function StockAdjust() {
         reason: op.reason,
         sale_unit: op.saleUnit,
         unit_step_milli: op.unitStepMilli,
-      });
+      }, entry.branch);
       await offlineQueue.remove(entry.id);
       setMessage(t("stock.applied"));
       setDelta(0);
@@ -146,4 +147,8 @@ export default function StockAdjust() {
       </Pressable>
     </View>
   );
+}
+
+export default function StockAdjust() {
+  return <PerShop><StockAdjustScreen /></PerShop>;
 }

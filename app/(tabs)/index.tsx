@@ -3,6 +3,7 @@ import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { OrderCard } from "@/components/OrderCard";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
 import { loadErrorKey } from "@/lib/load-error";
 import { api } from "@/lib/api";
@@ -11,7 +12,7 @@ import type { Dashboard } from "@/lib/types";
 import { useQueueSync } from "@/lib/use-queue-sync";
 
 /** Today: takings, orders that need action, and counts by status. */
-export default function Home() {
+function HomeScreen() {
   const [data, setData] = useState<Dashboard | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -46,4 +47,8 @@ export default function Home() {
       ) : problem ? null : <Text style={styles.muted}>{t("common.loading")}</Text>}
     </ScrollView>
   );
+}
+
+export default function Home() {
+  return <PerShop><HomeScreen /></PerShop>;
 }

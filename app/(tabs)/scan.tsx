@@ -2,6 +2,7 @@ import { CameraView, useCameraPermissions } from "expo-camera";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Pressable, Text, TextInput, View } from "react-native";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
 import { Link, useFocusEffect, useLocalSearchParams, useRouter } from "expo-router";
 import { orderCode } from "@/lib/order-view";
@@ -14,7 +15,7 @@ import { classifyVerifyError, looksLikeBarcode, verifyErrorKey } from "@/lib/pic
 type Result = { kind: "ok" } | { kind: "error"; key: string } | { kind: "barcode"; code: string; listing?: BarcodeListing; notFound?: boolean } | null;
 
 /** Scans a customer's pickup QR (or takes the 6-digit code) and confirms the handover. Needs signal: never queued offline. */
-export default function Scan() {
+function ScanScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [result, setResult] = useState<Result>(null);
   const [busy, setBusy] = useState(false);
@@ -133,4 +134,8 @@ export default function Scan() {
       <Pressable onPress={() => setManual(true)} accessibilityRole="button"><Text style={styles.cardTitle}>{t("scan.useCode")}</Text></Pressable>
     </View>
   );
+}
+
+export default function Scan() {
+  return <PerShop><ScanScreen /></PerShop>;
 }

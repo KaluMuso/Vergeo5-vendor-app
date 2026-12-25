@@ -2,6 +2,7 @@ import { useFocusEffect } from "expo-router";
 import { useCallback, useState } from "react";
 import { RefreshControl, ScrollView, Text, View } from "react-native";
 import { styles, ui } from "@/components/styles";
+import { PerShop } from "@/components/PerShop";
 import { t } from "@/i18n";
 import { loadErrorKey } from "@/lib/load-error";
 import { api } from "@/lib/api";
@@ -17,7 +18,7 @@ function Stat({ label, value }: { label: string; value: string }) {
   );
 }
 
-export default function Analytics() {
+function AnalyticsScreen() {
   const [data, setData] = useState<AnalyticsSummary | null>(null);
   const [problem, setProblem] = useState<string | null>(null);
   const [refreshing, setRefreshing] = useState(false);
@@ -62,4 +63,8 @@ export default function Analytics() {
       )}
     </ScrollView>
   );
+}
+
+export default function Analytics() {
+  return <PerShop><AnalyticsScreen /></PerShop>;
 }
