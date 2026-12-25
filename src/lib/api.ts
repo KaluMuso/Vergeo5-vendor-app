@@ -53,6 +53,11 @@ export const api = {
     request<unknown>(`/vendor/orders/${encodeURIComponent(id)}/${actionPath(action)}`, { method: "POST", body: JSON.stringify(body), idempotencyKey }),
 };
 
+/** The server said no and always will. An ended sign-in, a timeout or "too many requests" can be tried again. */
+export function isRefusal(e: unknown): boolean {
+  return e instanceof ApiError && e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status);
+}
+
 /** Maps a queued action to its API call. A 4xx refusal is kept for the shop to see; an ended sign-in, 408, 429, network or 5xx retries. */
 export async function sendQueued(a: QueuedAction): Promise<SendResult> {
   try {
@@ -62,7 +67,6 @@ export async function sendQueued(a: QueuedAction): Promise<SendResult> {
     else await api.adjustStock(op.listingId, { operation_id: a.id, delta: op.delta, reason: op.reason, sale_unit: op.saleUnit, unit_step_milli: op.unitStepMilli });
     return "ok";
   } catch (e) {
-    if (e instanceof ApiError) return e.status >= 400 && e.status < 500 && ![401, 408, 429].includes(e.status) ? "refused" : "retry";
-    return "retry";
+    return isRefusal(e) ? "refused" : "retry";
   }
 }

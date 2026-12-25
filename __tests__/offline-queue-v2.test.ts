@@ -104,4 +104,25 @@ describe("OfflineQueue v2", () => {
     user = "first";
     expect((await q.list()).length).toBe(1);
   });
+  it("keeps both of two actions queued at once, and does not bring back a removed one", async () => {
+    let release = () => {};
+    const slow = new Promise<void>((resolve) => { release = resolve; });
+    let calls = 0;
+    const q = new OfflineQueue(memory(), () => clock, () => `c${++n}`, async () => { if (++calls === 2) await slow; return "me"; });
+    const first = await q.enqueue("o1", "confirm");
+    const second = q.enqueue("o2", "pack");
+    const third = q.enqueue("o3", "pack");
+    await q.remove(first.id);
+    release();
+    await Promise.all([second, third]);
+    expect((await q.list()).map((a) => (a.op.type === "order" ? a.op.orderId : "")).sort()).toEqual(["o2", "o3"]);
+  });
+
+  it("sends each action once when two screens flush together", async () => {
+    const q = mk();
+    await q.enqueue("o1", "confirm");
+    const send = jest.fn(async () => "ok" as const);
+    await Promise.all([q.flush(send), q.flush(send)]);
+    expect(send).toHaveBeenCalledTimes(1);
+  });
 });
