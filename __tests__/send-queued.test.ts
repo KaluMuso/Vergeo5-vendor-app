@@ -52,4 +52,9 @@ describe("sendQueued", () => {
     await sendQueued({ ...base, op: { type: "order", orderId: "o1", action: "pack", body: {} } });
     expect(calls(f)[0]![1].headers["X-Vendor-Branch"]).toBe("primary");
   });
+  it("sends the branch with a stock change that has one", async () => {
+    const f = mockFetch(200);
+    await sendQueued({ ...base, op: { type: "stock", listingId: "l1", delta: 1, reason: "count", saleUnit: "each", unitStepMilli: 1000, locationId: "loc1" } });
+    expect(JSON.parse(calls(f)[0]![1].body).location_id).toBe("loc1");
+  });
 });

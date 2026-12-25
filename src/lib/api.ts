@@ -45,7 +45,7 @@ export const api = {
   listing: (id: string) => request<ListingSummary>(`/vendor/listings/${encodeURIComponent(id)}`),
   setListingPaused: (id: string, paused: boolean) => request<{ listing: ListingSummary }>(`/vendor/listings/${encodeURIComponent(id)}/${paused ? "pause" : "unpause"}`, { method: "POST", body: "{}" }),
   stock: (id: string) => request<StockContext>(`/vendor/listings/${encodeURIComponent(id)}/stock`),
-  adjustStock: (id: string, body: { operation_id: string; delta: number; reason: string; sale_unit: string; unit_step_milli: number }) =>
+  adjustStock: (id: string, body: { operation_id: string; location_id?: string | null; delta: number; reason: string; sale_unit: string; unit_step_milli: number }) =>
     request<unknown>(`/vendor/listings/${encodeURIComponent(id)}/stock`, { method: "PATCH", body: JSON.stringify(body) }),
   /** Online only: never queued (rate-limited, security sensitive, one-shot). Exactly one of qrToken or orderId+pin. */
   verifyPickup: (input: { qrToken: string } | { orderId: string; pin: string }) =>
@@ -74,7 +74,7 @@ export async function sendQueued(a: QueuedAction): Promise<SendResult> {
     const op = a.op;
     if (op.type === "order") await api.act(op.orderId, op.action, op.body, a.id);
     else if (op.type === "listing") await api.setListingPaused(op.listingId, op.action === "pause");
-    else await api.adjustStock(op.listingId, { operation_id: a.id, delta: op.delta, reason: op.reason, sale_unit: op.saleUnit, unit_step_milli: op.unitStepMilli });
+    else await api.adjustStock(op.listingId, { operation_id: a.id, ...(op.locationId ? { location_id: op.locationId } : {}), delta: op.delta, reason: op.reason, sale_unit: op.saleUnit, unit_step_milli: op.unitStepMilli });
     return "ok";
   } catch (e) {
     return isRefusal(e) ? "refused" : "retry";

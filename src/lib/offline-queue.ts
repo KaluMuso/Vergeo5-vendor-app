@@ -4,7 +4,7 @@ import type { ActionBody, VendorActionName } from "./types";
 /** Everything the vendor can do offline. Each op maps to exactly one idempotent API call. */
 export type QueuedOp =
   | { type: "order"; orderId: string; action: VendorActionName; body: ActionBody }
-  | { type: "stock"; listingId: string; delta: number; reason: string; saleUnit: string; unitStepMilli: number }
+  | { type: "stock"; listingId: string; delta: number; reason: string; saleUnit: string; unitStepMilli: number; locationId?: string | null }
   | { type: "listing"; listingId: string; action: "pause" | "unpause" };
 
 export interface QueuedAction {

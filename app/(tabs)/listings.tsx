@@ -5,6 +5,7 @@ import { styles, ui } from "@/components/styles";
 import { t } from "@/i18n";
 import { loadErrorKey } from "@/lib/load-error";
 import { api, ApiError } from "@/lib/api";
+import { canPause, listingStatusKey } from "@/lib/listing-view";
 import { formatK } from "@/lib/money";
 import { offlineQueue } from "@/lib/queue-instance";
 import type { ListingSummary } from "@/lib/types";
@@ -74,7 +75,7 @@ export default function Listings() {
           <View style={styles.card}>
             <View style={ui.row}>
               <Text style={styles.cardTitle}>{item.title}</Text>
-              <Text style={styles.muted}>{isPaused(item) ? t("listings.paused") : t("listings.live")}</Text>
+              <Text style={styles.muted}>{t(listingStatusKey(item))}</Text>
             </View>
             <Text style={styles.price}>{formatK(item.price_ngwee)}</Text>
             <Text style={styles.muted}>{stockLabel(item)}</Text>
@@ -85,14 +86,16 @@ export default function Listings() {
                   <Text style={styles.buttonText}>{t("stock.title")}</Text>
                 </Pressable>
               </Link>
-              <Pressable
-                style={[styles.button, { flex: 1, backgroundColor: "#374151" }, busyId === item.id && { opacity: 0.6 }]}
-                onPress={() => void togglePause(item)}
-                disabled={busyId === item.id}
-                accessibilityRole="button"
-              >
-                <Text style={styles.buttonText}>{t(isPaused(item) ? "listings.unpause" : "listings.pause")}</Text>
-              </Pressable>
+              {canPause(item) ? (
+                <Pressable
+                  style={[styles.button, { flex: 1, backgroundColor: "#374151" }, busyId === item.id && { opacity: 0.6 }]}
+                  onPress={() => void togglePause(item)}
+                  disabled={busyId === item.id}
+                  accessibilityRole="button"
+                >
+                  <Text style={styles.buttonText}>{t(isPaused(item) ? "listings.unpause" : "listings.pause")}</Text>
+                </Pressable>
+              ) : null}
             </View>
           </View>
         )}

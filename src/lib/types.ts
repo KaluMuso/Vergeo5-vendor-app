@@ -26,9 +26,12 @@ export interface Dashboard { takings_ngwee: number; takings_date: string; needs_
 export interface ListingSummary {
   id: string; title: string; price_ngwee: number; status: string; stock_mode: string; stock_qty: number | null;
   sale_unit: string; unit_step_milli: number; images: { url?: string }[];
+  /** "pending_moderation" until Convergeo approves a new product. */
+  product_status?: string | null;
 }
 /** GET /vendor/listings/{id}/stock returns a loose context object. */
-export interface StockContext { [k: string]: unknown }
+export interface StockBranch { location_id: string; label: string | null; stock_qty: number; active: boolean }
+export interface StockContext { stock_mode: string; branch_tracked: boolean; stock_qty: number | null; branches: StockBranch[] }
 /** GET /vendor/payouts and /vendor/payouts/history (vendor_payouts.py). */
 export interface PayoutBalances {
   escrow_held_ngwee: number; released_available_ngwee: number; paid_out_ngwee: number; payouts_blocked: boolean; payouts_paused: boolean;
