@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Linking, Pressable, Text, TextInput, View } from "react-native";
 import { t } from "@/i18n";
-import { passwordResetUrl } from "@/lib/links";
+import { helpUrl, passwordResetUrl } from "@/lib/links";
 import { supabase } from "@/lib/session";
 import { styles } from "@/components/styles";
 
@@ -30,6 +30,9 @@ export default function SignIn() {
       </Pressable>
       <Pressable onPress={() => void Linking.openURL(passwordResetUrl())} accessibilityRole="link">
         <Text style={styles.cardTitle}>{t("auth.forgot")}</Text>
+      </Pressable>
+      <Pressable onPress={() => void Linking.openURL(helpUrl())} accessibilityRole="link">
+        <Text style={styles.cardTitle}>{t("common.help")}</Text>
       </Pressable>
     </View>
   );

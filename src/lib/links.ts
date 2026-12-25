@@ -5,3 +5,6 @@ import { config } from "./config";
  * to start there too.
  */
 export const passwordResetUrl = () => `${config.vendorWebUrl}/en/reset-password`;
+
+/** The public contact page holds the current support details, so none are written into the app. */
+export const helpUrl = () => `${config.webUrl}/en/contact`;
